@@ -116,6 +116,7 @@
 | `low_confidence_ocr` | 系统 OCR 自己没把握 | enhance |
 | `empty_ocr` | OCR 一个字都没出来 | enhance / review |
 | `empty_page` | 既无文字也无图像 | review |
+| `sparse_ocr` | 扫描页 OCR 只出很少字（质量太差） | enhance |
 | `ocr_table_layout` | OCR 页存在疑似表格但未重建（路线图） | review |
 
 ## 3. Markdown 输出约定
