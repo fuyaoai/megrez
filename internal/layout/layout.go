@@ -386,7 +386,7 @@ func splitHorizontal(lines []Line) ([][]Line, bool) {
 func sortBlocks(bs []Block) {
 	sort.SliceStable(bs, func(i, j int) bool {
 		// top to bottom first, with tolerance so side-by-side blocks stay ordered left→right
-		if math.Abs(bs[i].Y-bs[j].Y) > math.Max(bs[i].H, bs[j].H)*0.6 {
+		if math.Abs(bs[i].Y-bs[j].Y) > 4 {
 			return bs[i].Y > bs[j].Y
 		}
 		return bs[i].X < bs[j].X
