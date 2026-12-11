@@ -78,6 +78,15 @@ docv extract scan.pdf --enhance auto --md scan.md
 
 实现依据的外部资料整理在 `research/`：R1 内容流/表格/阅读顺序算法，R2 路由判据与无监督校验，R3 主流 schema 对比（Docling / Unstructured / MinerU）。
 
+## 发布前必做
+
+首版提交的历史里含三份本机测试 PDF（个人材料，已从索引移除）。**推送到任何远端之前**必须清理历史：
+
+```bash
+git filter-repo --path tests/corpus/legal-letter.pdf --path tests/corpus/mixed-slides.pdf \
+                --path tests/corpus/scanned-photos.pdf --invert-paths
+```
+
 ## 许可
 
 Apache-2.0。依赖：pdfcpu（Apache-2.0）、golang.org/x/text（BSD-3）。

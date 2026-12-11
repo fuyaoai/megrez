@@ -1,2 +1,5 @@
 bin/
 *.out
+tests/corpus/local/
+tests/corpus/*.pdf
+!tests/corpus/synthetic-table.pdf
