@@ -344,8 +344,12 @@ func BuildFromBoxes(boxes []Box, width, height float64) *Page {
 		if txt == "" {
 			continue
 		}
-		f := Frag{X: b.X, Y: b.Y, W: b.W, H: b.H, Text: txt, Size: b.H, Conf: b.Conf}
-		lines = append(lines, Line{X: b.X, Y: b.Y, W: b.W, H: b.H, Frags: []Frag{f}, Size: b.H, Conf: b.Conf})
+		conf := b.Conf
+		if conf < 0 {
+			conf = 0
+		}
+		f := Frag{X: b.X, Y: b.Y, W: b.W, H: b.H, Text: txt, Size: b.H, Conf: conf}
+		lines = append(lines, Line{X: b.X, Y: b.Y, W: b.W, H: b.H, Frags: []Frag{f}, Size: b.H, Conf: conf})
 	}
 	blocks := xyCut(lines, 0)
 	sortBlocks(blocks)

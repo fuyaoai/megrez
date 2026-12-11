@@ -53,6 +53,7 @@ docv extract scan.pdf --enhance auto --md scan.md
 | `enhance` | 编码损坏或 OCR 置信度低，且配了模型 | 送模型重认，原文留底 |
 
 判据细节与阈值：[`docs/ROUTING.md`](docs/ROUTING.md)。
+外部调研结论的采纳/不采纳记录：[`docs/DECISIONS.md`](docs/DECISIONS.md)。
 输出协议（字段、坐标、置信度、可疑清单）：[`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 模型准入与接入：[`docs/MODELS.md`](docs/MODELS.md)。
 

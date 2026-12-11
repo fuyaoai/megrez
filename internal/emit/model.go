@@ -103,7 +103,7 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 			if txt == "" {
 				continue
 			}
-			conf := groupConfidence(grp)
+			conf := groupConfidence(grp, engine)
 			if conf < 0.45 {
 				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
 			}
@@ -400,8 +400,10 @@ func isListStart(s string) bool {
 	return false
 }
 
-// groupConfidence averages OCR confidences in a group (0.95 for text-layer text).
-func groupConfidence(b layout.Block) float64 {
+// groupConfidence averages OCR confidences in a group. Text-layer text is 0.95;
+// OCR without a measured confidence (WinRT exposes none) is reported as 0.75,
+// never as certainty.
+func groupConfidence(b layout.Block, engine string) float64 {
 	sum, n := 0.0, 0
 	for _, l := range b.Lines {
 		if l.Conf > 0 {
@@ -410,6 +412,9 @@ func groupConfidence(b layout.Block) float64 {
 		}
 	}
 	if n == 0 {
+		if engine == "system-ocr" {
+			return 0.75
+		}
 		return 0.95
 	}
 	return sum / float64(n)

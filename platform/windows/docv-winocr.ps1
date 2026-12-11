@@ -114,7 +114,7 @@ function Ocr-Stream($stream, [double]$ptScale, [double]$pageH) {
     $w0 = $pw / $pt; $h0 = $ph / $pt
     $x0 = $px / $pt
     $yy = $pageH - ($py + $ph) / $pt
-    [void]$sb.AppendFormat(',"x":{0:F2},"y":{1:F2},"w":{2:F2},"h":{3:F2},"conf":0.8', $x0, $yy, $w0, $h0)
+    [void]$sb.AppendFormat(',"x":{0:F2},"y":{1:F2},"w":{2:F2},"h":{3:F2},"conf":-1', $x0, $yy, $w0, $h0)
     [void]$sb.Append('}')
   }
   [void]$sb.Append(']')
