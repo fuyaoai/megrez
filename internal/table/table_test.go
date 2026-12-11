@@ -25,7 +25,7 @@ func TestDetectLattice(t *testing.T) {
 		text("甲", 120, 675), text("乙", 220, 675),
 		text("丙", 120, 635), text("丁", 220, 635),
 	}
-	ts := Detect(gs, segs, nil, 842)
+	ts := Detect(gs, segs, nil, 595, 842)
 	if len(ts) != 1 {
 		t.Fatalf("expected 1 table, got %d", len(ts))
 	}

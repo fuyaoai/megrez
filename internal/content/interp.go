@@ -37,6 +37,7 @@ type Glyph struct {
 	W, H      float64 // advance width and font size (cap height proxy)
 	Size      float64
 	Font      string
+	Bold      bool
 	Invisible bool // render mode 3/7 (OCR text layer)
 	Code      uint32
 }
@@ -367,8 +368,14 @@ func (it *interp) emitGlyph(f *pdfdoc.Font, code uint32) {
 	}
 	if f != nil {
 		g.Font = f.BaseFont
+		bf := strings.ToLower(f.BaseFont)
+		g.Bold = strings.Contains(bf, "bold") || strings.Contains(bf, "black") || strings.Contains(bf, "heavy") || strings.Contains(bf, "semibold")
 	}
 	g.S = normalizeGlyph(g.S)
+	if g.S == "\uFFFD" {
+		// replacement character means the font had no mapping: treat as unmapped
+		g.S = ""
+	}
 	if len(g.S) == 0 {
 		it.out.Unmapped++
 	}

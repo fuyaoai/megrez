@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"sort"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -127,9 +128,19 @@ func runExtract(path string, opt extractOpts) error {
 		case w.rt.Decision == route.Extract:
 			var tables []layout.Table
 			if w.sig.PathOps > 60 || len(w.raw.Segments) >= 4 || len(w.raw.Rects) >= 4 {
-				tables = table.Detect(w.raw.Glyphs, w.raw.Segments, w.raw.Rects, w.pdf.Height)
+				tables = table.Detect(w.raw.Glyphs, w.raw.Segments, w.raw.Rects, w.pdf.Width, w.pdf.Height)
 			}
 			lp = layout.Build(w.raw.Glyphs, tables, w.pdf.Width, w.pdf.Height)
+			// borderless tables: alignment of fragments across consecutive lines
+			all := lp.Rows
+			sort.SliceStable(all, func(i, j int) bool { return all[i].Y > all[j].Y })
+			if os.Getenv("MEGREZ_ALIGNED") == "1" {
+				if at := table.DetectBanded(all); len(at) > 0 {
+					lp.Tables = append(lp.Tables, at...)
+				} else if at := table.DetectAligned(all); len(at) > 0 {
+					lp.Tables = append(lp.Tables, at...)
+				}
+			}
 			if eng == "" {
 				eng = "pdf:text-layer"
 			}

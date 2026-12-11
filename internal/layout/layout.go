@@ -2,7 +2,9 @@
 package layout
 
 import (
+	"fmt"
 	"math"
+	"os"
 	"sort"
 	"strings"
 	"unicode"
@@ -26,13 +28,14 @@ type Line struct {
 	Frags      []Frag
 	Size       float64 // median glyph size
 	Conf       float64 // mean OCR confidence, 0 for the text layer
+	Bold       bool
 }
 
 // Text joins fragments, inserting a space only when the gap warrants it.
 func (l Line) Text() string {
 	var b strings.Builder
 	for i, f := range l.Frags {
-		if i > 0 && f.Gap > l.Size*0.28 && !isCJKEdge(l.Frags[i-1].Text, f.Text) {
+		if i > 0 && needsSpaceBetween(l.Frags[i-1], f, l.Size) {
 			b.WriteByte(' ')
 		}
 		b.WriteString(f.Text)
@@ -61,28 +64,49 @@ type Page struct {
 	Width, Height float64
 	Blocks        []Block
 	Tables        []Table
+	// Rows are the unsplit visual lines (fragments on one baseline kept
+	// together). Borderless table detection needs them: splitting a table row
+	// into per-cell lines destroys the row structure.
+	Rows []Line
 }
 
 // Build lays out one page.
 func Build(glyphs []content.Glyph, tables []Table, width, height float64) *Page {
-	lines := buildLines(glyphs)
-	blocks := xyCut(lines, 0)
+	rows := buildRows(glyphs)
+	var blocks []Block
+	if lg, rg, sg, ok := splitByGutter(glyphs); ok && os.Getenv("MEGREZ_GUTTER") == "1" {
+		if os.Getenv("MEGREZ_DEBUG") != "" {
+			fmt.Fprintf(os.Stderr, "gutter: left=%d right=%d span=%d\n", len(lg), len(rg), len(sg))
+		}
+		blocks = append(blocks, xyCut(buildLines(sg), 0)...)
+		blocks = append(blocks, xyCut(buildLines(lg), 0)...)
+		blocks = append(blocks, xyCut(buildLines(rg), 0)...)
+	} else {
+		blocks = xyCut(buildLines(glyphs), 0)
+	}
 	sortBlocks(blocks)
-	p := &Page{Width: width, Height: height, Blocks: blocks, Tables: tables}
+	p := &Page{Width: width, Height: height, Blocks: blocks, Tables: tables, Rows: rows}
 	return p
 }
 
-func buildLines(gs []content.Glyph) []Line {
+// buildRows groups glyphs into unsplit visual lines (fragments kept on the
+// same baseline, no gutter splitting).
+func buildRows(gs []content.Glyph) []Line { return buildLinesMode(gs, false) }
+
+func buildLines(gs []content.Glyph) []Line { return buildLinesMode(gs, true) }
+
+func buildLinesMode(gs []content.Glyph, split bool) []Line {
 	type item struct {
 		x, y, w, size float64
 		s             string
+		bold          bool
 	}
 	items := make([]item, 0, len(gs))
 	for _, g := range gs {
 		if g.Invisible || g.S == "" {
 			continue
 		}
-		items = append(items, item{x: g.X, y: g.Y, w: g.W, size: g.Size, s: g.S})
+		items = append(items, item{x: g.X, y: g.Y, w: g.W, size: g.Size, s: g.S, bold: g.Bold})
 	}
 	if len(items) == 0 {
 		return nil
@@ -106,6 +130,7 @@ func buildLines(gs []content.Glyph) []Line {
 		var sizes []float64
 		lastRight := math.Inf(-1)
 		started := false
+		lastGlyph := ""
 		for _, it := range cur {
 			sz := it.size
 			if sz <= 0.5 {
@@ -113,18 +138,20 @@ func buildLines(gs []content.Glyph) []Line {
 			}
 			sizes = append(sizes, sz)
 			gap := it.x - lastRight
-			// new fragment on a visible gap
-			if started && gap > math.Min(sz*0.6, 14)+1 {
+			// new fragment on a word space (Latin) or a wide CJK gap
+			if started && splitFragment(lastGlyph, it.s, gap, sz) {
 				l.Frags = append(l.Frags, frag)
 				frag = Frag{Gap: gap}
 			}
 			if frag.Text == "" {
 				frag.X, frag.Y, frag.Size = it.x, it.y, sz
+				frag.Bold = it.bold
 			}
 			frag.Text += it.s
 			frag.W = it.x + it.w - frag.X
 			frag.H = math.Max(frag.H, sz)
 			lastRight = it.x + it.w
+			lastGlyph = it.s
 			started = true
 		}
 		if frag.Text != "" {
@@ -144,7 +171,11 @@ func buildLines(gs []content.Glyph) []Line {
 		l.W = right - l.X
 		l.H = top - l.Y
 		l.Size = median(sizes)
-		lines = append(lines, l)
+		if split {
+			lines = append(lines, splitWideGaps(l)...)
+		} else {
+			lines = append(lines, l)
+		}
 		cur = nil
 	}
 	for _, it := range items {
@@ -156,6 +187,67 @@ func buildLines(gs []content.Glyph) []Line {
 	}
 	flush()
 	return lines
+}
+
+// splitWideGaps breaks a visual line at gaps wide enough to be a column gutter
+// or a table cell boundary, so layout never treats two columns as one line.
+func splitWideGaps(l Line) []Line {
+	if len(l.Frags) < 2 {
+		return []Line{l}
+	}
+	var out []Line
+	start := 0
+	for i := 1; i < len(l.Frags); i++ {
+		if l.Frags[i].Gap > math.Max(0.9*l.Size, 7) {
+			out = append(out, makeLine(l.Frags[start:i]))
+			start = i
+		}
+	}
+	out = append(out, makeLine(l.Frags[start:]))
+	// drop empty results
+	res := out[:0]
+	for _, ln := range out {
+		if strings.TrimSpace(ln.Text()) != "" {
+			res = append(res, ln)
+		}
+	}
+	return res
+}
+
+func makeLine(frags []Frag) Line {
+	l := Line{Frags: frags}
+	l.X = frags[0].X
+	l.Y = frags[0].Y
+	right, top := frags[0].X+frags[0].W, frags[0].Y+frags[0].H
+	sizes := make([]float64, 0, len(frags))
+	for _, f := range frags {
+		right = math.Max(right, f.X+f.W)
+		top = math.Max(top, f.Y+f.H)
+		sizes = append(sizes, f.Size)
+	}
+	l.W = right - l.X
+	l.H = top - l.Y
+	l.Size = median(sizes)
+	allBold := true
+	for _, f := range frags {
+		if !f.Bold {
+			allBold = false
+			break
+		}
+	}
+	l.Bold = allBold
+	return l
+}
+
+// splitFragment reports whether a gap starts a new fragment (i.e. a word boundary).
+func splitFragment(prev, next string, gap, size float64) bool {
+	if size <= 0.5 {
+		size = 10
+	}
+	if isCJKEdge(prev, next) {
+		return gap > size*1.0
+	}
+	return gap > size*0.18
 }
 
 func median(v []float64) float64 {
@@ -301,6 +393,27 @@ func sortBlocks(bs []Block) {
 	})
 }
 
+// needsSpaceBetween decides whether two adjacent fragments were separated by a
+// word space. Latin word spaces are ~0.25em; CJK text needs no space at all.
+func needsSpaceBetween(prev, next Frag, size float64) bool {
+	if isCJKEdge(prev.Text, next.Text) {
+		return false
+	}
+	if size <= 0 {
+		size = next.Size
+	}
+	em := size
+	if em <= 0.5 {
+		em = 10
+	}
+	gap := next.Gap
+	// glyph widths can be missing; a gap below 0.18em is never a word space
+	if gap < 0.18*em {
+		return false
+	}
+	return true
+}
+
 // isCJKEdge reports whether two adjacent fragments are both CJK (no space needed).
 func isCJKEdge(a, b string) bool {
 	ra := lastRune(a)
@@ -355,3 +468,4 @@ func BuildFromBoxes(boxes []Box, width, height float64) *Page {
 	sortBlocks(blocks)
 	return &Page{Width: width, Height: height, Blocks: blocks}
 }
+

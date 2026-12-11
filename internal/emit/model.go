@@ -107,12 +107,17 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 			if conf < 0.45 {
 				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
 			}
+			level := headingLevel(grp, p)
+			typ := classify(grp)
+			if level > 0 {
+				typ = TypeHeading
+			}
 			blocks = append(blocks, Block{
 				ID:         blockID(pageNo, idx),
-				Type:       classify(grp),
+				Type:       typ,
 				BBox:       [4]float64{grp.X, grp.Y - grp.H, grp.W, grp.H},
 				Text:       txt,
-				Level:      headingLevel(grp, p),
+				Level:      level,
 				Confidence: conf,
 				Engine:     engine,
 				Lines:      len(grp.Lines),
@@ -289,6 +294,50 @@ func classify(b layout.Block) string {
 	return TypeParagraph
 }
 
+// numberedLevel parses "1", "2.3", "4.1.2" prefixes into a heading level.
+func numberedLevel(s string) int {
+	i := 0
+	dots := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+	}
+	if i == 0 {
+		return 0
+	}
+	for i < len(s) && (s[i] == '.' || (s[i] >= '0' && s[i] <= '9')) {
+		if s[i] == '.' {
+			dots++
+		}
+		i++
+	}
+	if i >= len(s) || s[i] != ' ' {
+		return 0
+	}
+	rest := strings.TrimSpace(s[i:])
+	if rest == "" || len([]rune(rest)) > 80 {
+		return 0
+	}
+	return dots + 1
+}
+
+// isAllCapsHeading reports short ALL-CAPS lines (latin only).
+func isAllCapsHeading(s string) bool {
+	runes := []rune(strings.TrimSpace(s))
+	if len(runes) < 3 || len(runes) > 80 {
+		return false
+	}
+	letters, upper := 0, 0
+	for _, r := range runes {
+		if r >= 'A' && r <= 'Z' {
+			letters++
+			upper++
+		} else if r >= 'a' && r <= 'z' {
+			letters++
+		}
+	}
+	return letters >= 3 && float64(upper)/float64(letters) > 0.9
+}
+
 // isSectionMarker reports Chinese legal section headers (一、/第二章/第5条).
 func isSectionMarker(s string) bool {
 	r := []rune(s)
@@ -320,8 +369,20 @@ func headingLevel(b layout.Block, p *layout.Page) int {
 	if b.Lines[0].Size <= body*1.05 && isSectionMarker(txt) {
 		return 2
 	}
-	if len([]rune(txt)) > 40 || len(b.Lines) > 2 {
+	if len(b.Lines) > 2 || len([]rune(txt)) > 90 {
 		return 0
+	}
+	// numbered section headings: "1 Introduction", "2.3.1 Details"
+	if lvl := numberedLevel(txt); lvl > 0 && len(b.Lines) == 1 {
+		return lvl
+	}
+	// ALL CAPS short lines are headings in academic/legal layouts
+	if isAllCapsHeading(txt) && len(b.Lines) == 1 {
+		return 1
+	}
+	// bold, short, at least body size
+	if b.Lines[0].Bold && len(b.Lines) == 1 && b.Lines[0].Size >= body*0.98 && len([]rune(txt)) <= 70 {
+		return 2
 	}
 	sz := b.Lines[0].Size
 	ratio := sz / body

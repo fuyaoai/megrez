@@ -54,6 +54,14 @@ func main() {
 		if err := runText(os.Args[2]); err != nil {
 			fail(err)
 		}
+	case "debug-lines":
+		pg := 1
+		if len(os.Args) > 4 {
+			fmt.Sscanf(os.Args[4], "%d", &pg)
+		}
+		if err := debugLines(os.Args[2], pg); err != nil {
+			fail(err)
+		}
 	case "version", "-v", "--version":
 		fmt.Printf("megrez %s (schema %s)\n", Version, Schema)
 		return

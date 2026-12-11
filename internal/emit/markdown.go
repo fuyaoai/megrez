@@ -1,7 +1,6 @@
 package emit
 
 import (
-	"sort"
 	"strings"
 )
 
@@ -27,6 +26,22 @@ func pageMarkdown(p Page) string {
 		text string
 	}
 	var items []item
+	// keep the reading order produced by layout; tables are merged in by position
+	ti := 0
+	flushTablesBefore := func(top float64) {
+		for ti < len(p.Tables) {
+			t := p.Tables[ti]
+			tTop := t.BBox[1] + t.BBox[3]
+			if tTop >= top && ti < len(p.Tables) {
+				if md := renderTable(t); md != "" {
+					items = append(items, item{tTop, md})
+				}
+				ti++
+				continue
+			}
+			break
+		}
+	}
 	for _, b := range p.Blocks {
 		if insideTable(b.BBox, p.Tables) {
 			continue
@@ -35,6 +50,7 @@ func pageMarkdown(p Page) string {
 		if txt == "" {
 			continue
 		}
+		flushTablesBefore(b.BBox[1] + b.BBox[3])
 		switch b.Type {
 		case TypeHeading:
 			if b.Level < 1 {
@@ -50,13 +66,11 @@ func pageMarkdown(p Page) string {
 			items = append(items, item{b.BBox[1] + b.BBox[3], paragraph(txt)})
 		}
 	}
-	for _, t := range p.Tables {
-		md := renderTable(t)
-		if md != "" {
-			items = append(items, item{t.BBox[1] + t.BBox[3], md})
+	for ; ti < len(p.Tables); ti++ {
+		if md := renderTable(p.Tables[ti]); md != "" {
+			items = append(items, item{p.Tables[ti].BBox[1] + p.Tables[ti].BBox[3], md})
 		}
 	}
-	sort.SliceStable(items, func(i, j int) bool { return items[i].y > items[j].y })
 	var b strings.Builder
 	for i, it := range items {
 		if i > 0 {
@@ -113,13 +127,19 @@ func paragraph(s string) string {
 		return strings.TrimSpace(lines[0])
 	}
 	var b strings.Builder
-	for i, l := range lines {
+	for _, l := range lines {
 		l = strings.TrimSpace(l)
 		if l == "" {
 			continue
 		}
-		if i > 0 && b.Len() > 0 {
-			if needsSpace(b.String(), l) {
+		if b.Len() > 0 {
+			cur := b.String()
+			// de-hyphenate hard-wrapped words: "intercul-" + "turation"
+			if strings.HasSuffix(cur, "-") && startsLower(l) {
+				s := strings.TrimSuffix(cur, "-")
+				b.Reset()
+				b.WriteString(s)
+			} else if needsSpace(cur, l) {
 				b.WriteByte(' ')
 			}
 		}
@@ -151,6 +171,16 @@ func stripBullet(s string) string {
 		return strings.TrimSpace(string(r[2:]))
 	}
 	return s
+}
+
+func startsLower(s string) bool {
+	for _, r := range s {
+		if r >= 'a' && r <= 'z' || r >= 0x00E0 && r <= 0x00FF {
+			return true
+		}
+		return false
+	}
+	return false
 }
 
 func needsSpace(prev, next string) bool {

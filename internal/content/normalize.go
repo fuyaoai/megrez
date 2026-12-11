@@ -16,7 +16,7 @@ func normalizeGlyph(s string) string {
 	}
 	needs := false
 	for _, r := range s {
-		if (r >= 0x2E80 && r <= 0x2FDF) || (r >= 0xF900 && r <= 0xFAFF) {
+		if (r >= 0x2E80 && r <= 0x2FDF) || (r >= 0xF900 && r <= 0xFAFF) || (r >= 0xFB00 && r <= 0xFB06) {
 			needs = true
 			break
 		}
@@ -27,6 +27,10 @@ func normalizeGlyph(s string) string {
 	out := make([]rune, 0, len(s))
 	for _, r := range s {
 		switch {
+		case r >= 0xFB00 && r <= 0xFB06:
+			// ligatures (fi, fl, ffi, …) — NFKC expands to plain letters
+			out = append(out, []rune(norm.NFKC.String(string(r)))...)
+			continue
 		case (r >= 0x2E80 && r <= 0x2FDF) || (r >= 0xF900 && r <= 0xFAFF):
 			m := []rune(norm.NFKC.String(string(r)))
 			if len(m) == 1 && unicode.Is(unicode.Han, m[0]) {

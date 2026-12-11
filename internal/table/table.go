@@ -22,7 +22,7 @@ const (
 )
 
 // Detect finds lattice tables on a page.
-func Detect(gs []content.Glyph, segs []content.Segment, rects []content.Rect, pageH float64) []layout.Table {
+func Detect(gs []content.Glyph, segs []content.Segment, rects []content.Rect, pageW, pageH float64) []layout.Table {
 	hs, vs := strokes(segs, rects)
 	if len(hs) < 2 || len(vs) < 2 {
 		return nil
@@ -50,13 +50,13 @@ func Detect(gs []content.Glyph, segs []content.Segment, rects []content.Rect, pa
 			continue
 		}
 		t := buildGrid(hs, vs, rows, xs, gs)
-		if t != nil {
+		if t != nil && sane(t, pageW, pageH) {
 			out = append(out, *t)
 		}
 	}
 	// fall back: treat the whole page as one lattice when the band split found nothing
 	if len(out) == 0 {
-		if t := buildGrid(hs, vs, hs, xs, gs); t != nil {
+		if t := buildGrid(hs, vs, hs, xs, gs); t != nil && sane(t, pageW, pageH) {
 			out = append(out, *t)
 		}
 	}
@@ -292,6 +292,53 @@ func buildGrid(hs []hline, vs []vline, rows []hline, xs []float64, gs []content.
 		return nil
 	}
 	return t
+}
+
+// sane rejects chart grids and page frames that look like tables to a lattice
+// detector but are not tabular data.
+func sane(t *layout.Table, pageW, pageH float64) bool {
+	if t.Cols < 2 || t.Rows < 2 || t.Cols > 20 || t.Rows > 60 {
+		return false
+	}
+	if t.Score < 0.5 {
+		return false
+	}
+	if pageW > 0 && pageH > 0 && t.W > pageW*0.92 && t.H > pageH*0.75 {
+		return false // full-page frame or chart plot area
+	}
+	withText, totalChars := 0, 0
+	for _, c := range t.Cells {
+		if c.Text != "" {
+			withText++
+			totalChars += len([]rune(c.Text))
+		}
+	}
+	if withText < 2 {
+		return false
+	}
+	// a real table cell is short; a swallowed paragraph is not
+	if totalChars/withText > 160 {
+		return false
+	}
+	// median cell size must be plausible
+	var ws, hs []float64
+	for _, c := range t.Cells {
+		ws = append(ws, c.W)
+		hs = append(hs, c.H)
+	}
+	if medianF(ws) < 10 || medianF(hs) < 6 {
+		return false
+	}
+	return true
+}
+
+func medianF(v []float64) float64 {
+	if len(v) == 0 {
+		return 0
+	}
+	c := append([]float64(nil), v...)
+	sort.Float64s(c)
+	return c[len(c)/2]
 }
 
 func textIn(gs []content.Glyph, c layout.Cell) string {
