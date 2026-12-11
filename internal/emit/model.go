@@ -1,0 +1,416 @@
+// Package emit assembles the evidence JSON and the markdown rendering.
+package emit
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+	"unicode"
+
+	"github.com/fuyao/docvision/internal/layout"
+)
+
+// Block types.
+const (
+	TypeHeading   = "heading"
+	TypeParagraph = "paragraph"
+	TypeList      = "list"
+	TypeTable     = "table"
+	TypeFigure    = "figure"
+)
+
+// Block is one emitted content unit.
+type Block struct {
+	ID         string     `json:"id"`
+	Type       string     `json:"type"`
+	BBox       [4]float64 `json:"bbox"` // x, y (top-left, pt, origin bottom-left page space), w, h
+	Text       string     `json:"text,omitempty"`
+	Level      int        `json:"level,omitempty"`
+	Confidence float64    `json:"confidence"`
+	Engine     string     `json:"engine"`
+	Lines      int        `json:"lines,omitempty"`
+}
+
+// Page is the emitted page.
+type Page struct {
+	Number  int       `json:"page"`
+	Width   float64   `json:"width"`
+	Height  float64   `json:"height"`
+	Rotate  int       `json:"rotate"`
+	Route   Route     `json:"route"`
+	Blocks  []Block   `json:"blocks"`
+	Tables  []Table   `json:"tables,omitempty"`
+	Signals Signals   `json:"signals"`
+	Suspect []Suspect `json:"suspects,omitempty"`
+}
+
+// Route records the routing decision for a page.
+type Route struct {
+	Decision   string   `json:"decision"` // extract | ocr_system | enhance
+	Confidence float64  `json:"confidence"`
+	Reasons    []string `json:"reasons"`
+	Engine     string   `json:"engine"`
+}
+
+// Signals are the raw page measurements used for routing and verification.
+type Signals struct {
+	Chars        int     `json:"chars"`
+	Invisible    int     `json:"invisible_chars"`
+	Unmapped     int     `json:"unmapped"`
+	TextOps      int     `json:"text_ops"`
+	ImageOps     int     `json:"image_ops"`
+	PathOps      int     `json:"path_ops"`
+	Glyphs       int     `json:"glyphs"`
+	CharDensity  float64 `json:"chars_per_pt2"`
+	GarbageRatio float64 `json:"garbage_ratio"`
+	InvisiblePct float64 `json:"invisible_pct"`
+}
+
+// Suspect is a verification finding.
+type Suspect struct {
+	BBox       [4]float64 `json:"bbox,omitempty"`
+	Reason     string     `json:"reason"`
+	Detail     string     `json:"detail"`
+	Suggestion string     `json:"suggestion"` // reocr | enhance | review
+}
+
+// Table is the emitted table.
+type Table struct {
+	BBox  [4]float64 `json:"bbox"`
+	Rows  int        `json:"rows"`
+	Cols  int        `json:"cols"`
+	Score float64    `json:"score"`
+	Cells []Cell     `json:"cells"`
+}
+
+// Cell is one table cell.
+type Cell struct {
+	Row, Col   int        `json:"-"`
+	RowSpan    int        `json:"row_span"`
+	ColSpan    int        `json:"col_span"`
+	BBox       [4]float64 `json:"bbox"`
+	Text       string     `json:"text"`
+}
+
+// FromLayout converts a laid-out page into emitted blocks and tables.
+func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
+	var blocks []Block
+	idx := 0
+	for _, b := range p.Blocks {
+		for _, grp := range splitParagraphs(b) {
+			txt := strings.TrimSpace(grp.Text())
+			if txt == "" {
+				continue
+			}
+			conf := groupConfidence(grp)
+			if conf < 0.45 {
+				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
+			}
+			blocks = append(blocks, Block{
+				ID:         blockID(pageNo, idx),
+				Type:       classify(grp),
+				BBox:       [4]float64{grp.X, grp.Y - grp.H, grp.W, grp.H},
+				Text:       txt,
+				Level:      headingLevel(grp, p),
+				Confidence: conf,
+				Engine:     engine,
+				Lines:      len(grp.Lines),
+			})
+			idx++
+		}
+	}
+	var tables []Table
+	for _, t := range p.Tables {
+		tt := Table{
+			BBox:  [4]float64{t.X, t.Y, t.W, t.H},
+			Rows:  t.Rows,
+			Cols:  t.Cols,
+			Score: t.Score,
+		}
+		for _, c := range t.Cells {
+			tt.Cells = append(tt.Cells, Cell{
+				Row: c.Row, Col: c.Col, RowSpan: c.RowSpan, ColSpan: c.ColSpan,
+				BBox: [4]float64{c.X, c.Y, c.W, c.H},
+				Text: strings.TrimSpace(c.Text),
+			})
+		}
+		tables = append(tables, tt)
+	}
+	return blocks, tables
+}
+
+// headingPattern matches Chinese section markers that always start a paragraph.
+func isParaStart(line layout.Line, left, bodySize float64) bool {
+	txt := strings.TrimSpace(line.Text())
+	if txt == "" {
+		return false
+	}
+	if line.X-left > bodySize*1.1 {
+		return true // first-line indent
+	}
+	r := []rune(txt)
+	if len(r) >= 2 {
+		// 一、 二、（一） 1、 1. 第X条
+		if unicode.Is(unicode.Han, r[0]) && r[1] == '、' {
+			return true
+		}
+		if (r[0] == '(' || r[0] == '（') && len(r) >= 3 {
+			return true
+		}
+		if r[0] == '第' {
+			return true
+		}
+	}
+	if isListStart(txt) {
+		return true
+	}
+	return false
+}
+
+// splitParagraphs breaks a block into paragraphs using indentation and
+// Chinese section markers; list continuations stay with their bullet.
+func splitParagraphs(b layout.Block) []layout.Block {
+	if len(b.Lines) == 0 {
+		return nil
+	}
+	left := b.Lines[0].X
+	for _, l := range b.Lines {
+		if l.X < left {
+			left = l.X
+		}
+	}
+	body := medianSize(b.Lines)
+	var groups []layout.Block
+	cur := []layout.Line{b.Lines[0]}
+	prevList := isListStart(strings.TrimSpace(b.Lines[0].Text()))
+	for i := 1; i < len(b.Lines); i++ {
+		l := b.Lines[i]
+		start := isParaStart(l, left, body)
+		if !start && i > 0 {
+			pv := b.Lines[i-1]
+			if pv.Size > 0 && l.Size > 0 {
+				diff := pv.Size - l.Size
+				if diff < 0 {
+					diff = -diff
+				}
+				if diff > 0.15*math.Max(pv.Size, l.Size) {
+					start = true
+				}
+			}
+		}
+		// a bullet line always starts a new paragraph unless the previous line is
+		// an unfinished bullet (very short continuation)
+		if start {
+			groups = append(groups, blockFrom(cur))
+			cur = nil
+		}
+		cur = append(cur, l)
+		prevList = isListStart(strings.TrimSpace(l.Text()))
+		_ = prevList
+		if isSectionMarker(strings.TrimSpace(l.Text())) {
+			groups = append(groups, blockFrom(cur))
+			cur = nil
+		}
+	}
+	if len(cur) > 0 {
+		groups = append(groups, blockFrom(cur))
+	}
+	return groups
+}
+
+func blockFrom(lines []layout.Line) layout.Block {
+	bb := layout.Block{Lines: lines}
+	if len(lines) == 0 {
+		return bb
+	}
+	bb.X = lines[0].X
+	bb.Y = lines[0].Y
+	right := lines[0].X + lines[0].W
+	bottom := lines[0].Y - lines[0].H
+	for _, l := range lines[1:] {
+		if l.X < bb.X {
+			bb.X = l.X
+		}
+		if l.Y > bb.Y {
+			bb.Y = l.Y
+		}
+		if l.X+l.W > right {
+			right = l.X + l.W
+		}
+		if l.Y-l.H < bottom {
+			bottom = l.Y - l.H
+		}
+	}
+	bb.W = right - bb.X
+	bb.H = bb.Y - bottom
+	return bb
+}
+
+func medianSize(lines []layout.Line) float64 {
+	var v []float64
+	for _, l := range lines {
+		v = append(v, l.Size)
+	}
+	sort.Float64s(v)
+	if len(v) == 0 {
+		return 12
+	}
+	return v[len(v)/2]
+}
+
+func blockID(page, i int) string {
+	return "p" + itoa(page) + "-b" + itoa(i)
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var b []byte
+	for n > 0 {
+		b = append([]byte{byte('0' + n%10)}, b...)
+		n /= 10
+	}
+	return string(b)
+}
+
+func classify(b layout.Block) string {
+	if len(b.Lines) == 0 {
+		return TypeParagraph
+	}
+	first := strings.TrimSpace(b.Lines[0].Text())
+	if isSectionMarker(first) && len([]rune(first)) <= 30 {
+		return TypeHeading
+	}
+	if isListStart(first) {
+		return TypeList
+	}
+	return TypeParagraph
+}
+
+// isSectionMarker reports Chinese legal section headers (一、/第二章/第5条).
+func isSectionMarker(s string) bool {
+	r := []rune(s)
+	if len(r) < 2 || len(r) > 40 {
+		return false
+	}
+	if r[0] == '第' {
+		for i := 1; i < len(r) && i < 12; i++ {
+			if r[i] == '条' || r[i] == '章' || r[i] == '节' {
+				return true
+			}
+		}
+	}
+	if unicode.Is(unicode.Han, r[0]) && r[1] == '、' {
+		return true
+	}
+	if (r[0] == '（' || r[0] == '(') && len(r) >= 3 && (r[2] == '）' || r[2] == ')') {
+		return true
+	}
+	return false
+}
+
+func headingLevel(b layout.Block, p *layout.Page) int {
+	body := bodySize(p)
+	if len(b.Lines) == 0 || body <= 0 {
+		return 0
+	}
+	txt := strings.TrimSpace(b.Text())
+	if b.Lines[0].Size <= body*1.05 && isSectionMarker(txt) {
+		return 2
+	}
+	if len([]rune(txt)) > 40 || len(b.Lines) > 2 {
+		return 0
+	}
+	sz := b.Lines[0].Size
+	ratio := sz / body
+	switch {
+	case ratio >= 2.0:
+		return 1
+	case ratio >= 1.55:
+		return 2
+	case ratio >= 1.25:
+		return 3
+	}
+	return 0
+}
+
+func bodySize(p *layout.Page) float64 {
+	// character-weighted median size: body text dominates by count
+	type sz struct {
+		size  float64
+		chars int
+	}
+	var all []sz
+	for _, b := range p.Blocks {
+		for _, l := range b.Lines {
+			n := 0
+			for _, f := range l.Frags {
+				n += len([]rune(f.Text))
+			}
+			all = append(all, sz{l.Size, n})
+		}
+	}
+	if len(all) == 0 {
+		return 0
+	}
+	sort.Slice(all, func(i, j int) bool { return all[i].size < all[j].size })
+	total := 0
+	for _, a := range all {
+		total += a.chars
+	}
+	acc := 0
+	for _, a := range all {
+		acc += a.chars
+		if acc >= total/2 {
+			return a.size
+		}
+	}
+	return all[len(all)-1].size
+}
+
+func isListStart(s string) bool {
+	if s == "" {
+		return false
+	}
+	r := []rune(s)
+	switch r[0] {
+	case '•', '·', '●', '○', '▪', '■', '□', '–', '—', '-', '*':
+		return true
+	}
+	// 1. / 1、 / (1) / （1） / 一、/ ①
+	if len(r) >= 3 {
+		if r[0] >= '0' && r[0] <= '9' {
+			for i := 1; i < len(r) && i < 3; i++ {
+				if r[i] == '.' || r[i] == '、' || r[i] == ')' || r[i] == '）' {
+					return true
+				}
+			}
+		}
+		if r[0] == '(' || r[0] == '（' {
+			if r[2] == ')' || r[2] == '）' {
+				return true
+			}
+		}
+	}
+	if len(r) >= 2 && r[1] == '、' && unicode.Is(unicode.Han, r[0]) {
+		return true
+	}
+	return false
+}
+
+// groupConfidence averages OCR confidences in a group (0.95 for text-layer text).
+func groupConfidence(b layout.Block) float64 {
+	sum, n := 0.0, 0
+	for _, l := range b.Lines {
+		if l.Conf > 0 {
+			sum += l.Conf
+			n++
+		}
+	}
+	if n == 0 {
+		return 0.95
+	}
+	return sum / float64(n)
+}

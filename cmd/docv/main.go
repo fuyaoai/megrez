@@ -1,0 +1,194 @@
+// Command docv is the docvision CLI: probe and extract PDF documents into
+// structured evidence plus markdown.
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/fuyao/docvision/internal/content"
+	"github.com/fuyao/docvision/internal/pdfdoc"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+	}
+	start := time.Now()
+	switch os.Args[1] {
+	case "extract":
+		fs := flag.NewFlagSet("extract", flag.ExitOnError)
+		md := fs.String("md", "", "write markdown to this path")
+		js := fs.String("json", "", "write evidence JSON to this path")
+		ocrMode := fs.String("ocr", "auto", "auto | off | force")
+		enh := fs.String("enhance", "auto", "auto | off | force")
+		lang := fs.String("lang", "zh-Hans,en-US", "OCR languages")
+		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
+		verbose := fs.Bool("v", false, "verbose logging")
+		_ = fs.Parse(reorderFlags(os.Args[2:]))
+		if fs.NArg() < 1 {
+			usage()
+		}
+		err := runExtract(fs.Arg(0), extractOpts{
+			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
+			lang: *lang, scale: *scale, verbose: *verbose,
+		})
+		if err != nil {
+			fail(err)
+		}
+	case "probe":
+		if len(os.Args) < 3 {
+			usage()
+		}
+		if err := runProbe(os.Args[2]); err != nil {
+			fail(err)
+		}
+	case "text":
+		if len(os.Args) < 3 {
+			usage()
+		}
+		if err := runText(os.Args[2]); err != nil {
+			fail(err)
+		}
+	case "version", "-v", "--version":
+		fmt.Printf("docv %s (schema %s)\n", Version, Schema)
+		return
+	default:
+		usage()
+	}
+	fmt.Fprintf(os.Stderr, "docv: %s\n", time.Since(start).Round(time.Millisecond))
+}
+
+// reorderFlags moves positional arguments to the end so flags are parsed
+// regardless of where they appear (Go's flag package stops at the first one).
+func reorderFlags(args []string) []string {
+	needsValue := map[string]bool{
+		"md": true, "json": true, "ocr": true, "enhance": true, "lang": true, "scale": true,
+	}
+	var flags, pos []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if strings.HasPrefix(a, "-") && a != "-" {
+			name := strings.TrimLeft(a, "-")
+			if eq := strings.IndexByte(name, '='); eq >= 0 {
+				flags = append(flags, a)
+				continue
+			}
+			flags = append(flags, a)
+			if needsValue[name] && i+1 < len(args) {
+				flags = append(flags, args[i+1])
+				i++
+			}
+			continue
+		}
+		pos = append(pos, a)
+	}
+	return append(flags, pos...)
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, `docv — document vision kernel (PDF → evidence + markdown)
+
+usage:
+  docv extract <file.pdf> [--md out.md] [--json out.json]
+                          [--ocr auto|off|force] [--enhance auto|off|force]
+                          [--lang zh-Hans,en-US] [--scale 3.0]
+  docv probe   <file.pdf>     page-level signals as JSON
+  docv text    <file.pdf>     raw text layer (debug)
+  docv version
+
+env:
+  DOCV_MODEL_URL   OpenAI-compatible vision endpoint (enables --enhance)
+  DOCV_MODEL_NAME  model name (default "default")
+  DOCV_MODEL_KEY   bearer token for the endpoint
+  DOCV_VISION      path to the darwin OCR helper (optional)
+  DOCV_WINOCR      path to the windows OCR script (optional)`)
+	os.Exit(2)
+}
+
+func fail(err error) {
+	fmt.Fprintln(os.Stderr, "docv: error:", err)
+	os.Exit(1)
+}
+
+func runText(path string) error {
+	doc, err := pdfdoc.Open(path)
+	if err != nil {
+		return err
+	}
+	var b strings.Builder
+	for i := 1; i <= doc.PageCount(); i++ {
+		pg, err := doc.LoadPage(i)
+		if err != nil {
+			return err
+		}
+		res := content.Interpret(pg.Content, pg)
+		fmt.Fprintf(&b, "=== Page %d ===\n%s\n", i, res.Decoded())
+	}
+	fmt.Print(b.String())
+	return nil
+}
+
+type probePage struct {
+	Page      int      `json:"page"`
+	Width     float64  `json:"width"`
+	Height    float64  `json:"height"`
+	Chars     int      `json:"chars"`
+	Invisible int      `json:"invisible_chars"`
+	Unmapped  int      `json:"unmapped"`
+	TextOps   int      `json:"text_ops"`
+	ImageOps  int      `json:"image_ops"`
+	PathOps   int      `json:"path_ops"`
+	Glyphs    int      `json:"glyphs"`
+	Segments  int      `json:"segments"`
+	Rects     int      `json:"rects"`
+	Stream    int      `json:"stream_bytes"`
+	Fonts     int      `json:"fonts"`
+	FontNames []string `json:"font_names,omitempty"`
+}
+
+func runProbe(path string) error {
+	doc, err := pdfdoc.Open(path)
+	if err != nil {
+		return err
+	}
+	type probeDoc struct {
+		File  string      `json:"file"`
+		Pages []probePage `json:"pages"`
+	}
+	out := probeDoc{File: path}
+	for i := 1; i <= doc.PageCount(); i++ {
+		pg, err := doc.LoadPage(i)
+		if err != nil {
+			return err
+		}
+		r := content.Interpret(pg.Content, pg)
+		pp := probePage{
+			Page: i, Width: pg.Width, Height: pg.Height,
+			Chars: r.Chars, Invisible: r.InvChars, Unmapped: r.Unmapped,
+			Glyphs: len(r.Glyphs), Segments: len(r.Segments), Rects: len(r.Rects),
+			Stream: len(pg.Content), Fonts: len(pg.Fonts),
+		}
+		for _, f := range pg.Fonts {
+			pp.FontNames = append(pp.FontNames, f.Subtype+":"+f.BaseFont)
+		}
+		for op, n := range r.OpCounts {
+			switch op {
+			case "Tj", "TJ", "'", "\"":
+				pp.TextOps += n
+			case "Do":
+				pp.ImageOps += n
+			case "re", "m", "l", "c", "S", "f", "B":
+				pp.PathOps += n
+			}
+		}
+		out.Pages = append(out.Pages, pp)
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(out)
+}
