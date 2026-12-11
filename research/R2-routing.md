@@ -1,6 +1,6 @@
 # R2 · 路由判定：extract / ocr_system / enhance_model / defer_to_agent
 
-> 技术笔记，面向 docvision 内核实现。范围：**单页/单块的来源判定** + **无 ground truth 的结果校验**。
+> 技术笔记，面向 megrez 内核实现。范围：**单页/单块的来源判定** + **无 ground truth 的结果校验**。
 > 写作纪律：所有 API/行为都给了来源链接；**所有阈值都是"起点值"，不是权威数字**，必须在自有语料上校准（见 §6）。
 > 本笔记不涉及版面模型选型（见 R1）、不涉及证据包 schema（见 R3）。
 

@@ -1,6 +1,6 @@
-# docvision 证据包协议 v1
+# Megrez 证据包协议 v1
 
-> 状态：草案（0.2.x）。协议名 `docvision/1`。本文件是**规范**，代码按它实现；改动必须先改这里。
+> 状态：草案（0.2.x）。协议名 `megrez/1`。本文件是**规范**，代码按它实现；改动必须先改这里。
 
 ## 0. 设计原则
 
@@ -14,9 +14,9 @@
 
 ```json
 {
-  "docvision": {
+  "megrez": {
     "version": "0.2.0",
-    "schema": "docvision/1",
+    "schema": "megrez/1",
     "elapsed_ms": 7,
     "pdf_type": "text | scanned | mixed | empty",
     "engines": {"pdf:text-layer": 3, "system-ocr": 1},
@@ -129,7 +129,7 @@
 ## 4. CLI 契约
 
 ```
-docv extract <in.pdf> [--md out.md] [--json out.json]
+megrez extract <in.pdf> [--md out.md] [--json out.json]
                        [--ocr auto|off|force] [--enhance auto|off|force]
                        [--lang zh-Hans,en-US] [--scale 3.0] [-v]
 ```
@@ -165,6 +165,6 @@ docv extract <in.pdf> [--md out.md] [--json out.json]
 
 ## 6. 兼容与演进
 
-- `schema` 大版本变更（`docvision/1` → `/2`）才允许破坏式改动
+- `schema` 大版本变更（`megrez/1` → `/2`）才允许破坏式改动
 - 新增字段一律可选，且必须带注释说明"什么情况下才出现"
 - 删除字段至少保留一个大版本，并在 `warnings` 里提示

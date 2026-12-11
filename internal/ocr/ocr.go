@@ -114,26 +114,26 @@ func darwinHelper() (string, error) {
 	}
 	self, err := os.Executable()
 	if err == nil {
-		cand := filepath.Join(filepath.Dir(self), "docv-vision")
+		cand := filepath.Join(filepath.Dir(self), "megrez-vision")
 		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
 			return cand, nil
 		}
 	}
 	// development fallback: compile the bundled Swift source into the user cache
-	src, err := findAsset("docv-vision.swift")
+	src, err := findAsset("megrez-vision.swift")
 	if err != nil {
-		return "", fmt.Errorf("docv-vision helper not found (set DOCV_VISION or build it from platform/darwin)")
+		return "", fmt.Errorf("megrez-vision helper not found (set DOCV_VISION or build it from platform/darwin)")
 	}
 	cache, _ := os.UserCacheDir()
-	dir := filepath.Join(cache, "docvision")
+	dir := filepath.Join(cache, "megrez")
 	_ = os.MkdirAll(dir, 0o755)
-	bin := filepath.Join(dir, "docv-vision")
+	bin := filepath.Join(dir, "megrez-vision")
 	st, serr := os.Stat(bin)
 	srcMod, merr := modTime(src)
 	if serr == nil && merr == nil && st.ModTime().After(srcMod) {
 		return bin, nil
 	}
-	fmt.Fprintln(os.Stderr, "docv: building the Vision helper (first run only)")
+	fmt.Fprintln(os.Stderr, "megrez: building the Vision helper (first run only)")
 	cmd := exec.Command("swiftc", "-O", src, "-o", bin)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -149,14 +149,14 @@ func windowsScript() (string, error) {
 	}
 	self, err := os.Executable()
 	if err == nil {
-		cand := filepath.Join(filepath.Dir(self), "docv-winocr.ps1")
+		cand := filepath.Join(filepath.Dir(self), "megrez-winocr.ps1")
 		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
 			return cand, nil
 		}
 	}
-	p, err := findAsset("docv-winocr.ps1")
+	p, err := findAsset("megrez-winocr.ps1")
 	if err != nil {
-		return "", fmt.Errorf("docv-winocr.ps1 not found (set DOCV_WINOCR)")
+		return "", fmt.Errorf("megrez-winocr.ps1 not found (set DOCV_WINOCR)")
 	}
 	return p, nil
 }

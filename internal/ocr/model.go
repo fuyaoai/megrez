@@ -152,7 +152,7 @@ func itoa(n int) string {
 
 // TempPNG returns a temp path for a rendered page.
 func TempPNG(page int) string {
-	dir := filepath.Join(os.TempDir(), "docvision")
+	dir := filepath.Join(os.TempDir(), "megrez")
 	_ = os.MkdirAll(dir, 0o755)
 	return filepath.Join(dir, fmt.Sprintf("page-%04d.png", page))
 }

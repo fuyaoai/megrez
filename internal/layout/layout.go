@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/fuyao/docvision/internal/content"
+	"github.com/fuyao/megrez/internal/content"
 )
 
 // Frag is a horizontal run of glyphs with no big gap inside.

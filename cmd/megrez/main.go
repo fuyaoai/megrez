@@ -1,4 +1,4 @@
-// Command docv is the docvision CLI: probe and extract PDF documents into
+// Command megrez is the megrez CLI: probe and extract PDF documents into
 // structured evidence plus markdown.
 package main
 
@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fuyao/docvision/internal/content"
-	"github.com/fuyao/docvision/internal/pdfdoc"
+	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyao/megrez/internal/pdfdoc"
 )
 
 func main() {
@@ -55,12 +55,12 @@ func main() {
 			fail(err)
 		}
 	case "version", "-v", "--version":
-		fmt.Printf("docv %s (schema %s)\n", Version, Schema)
+		fmt.Printf("megrez %s (schema %s)\n", Version, Schema)
 		return
 	default:
 		usage()
 	}
-	fmt.Fprintf(os.Stderr, "docv: %s\n", time.Since(start).Round(time.Millisecond))
+	fmt.Fprintf(os.Stderr, "megrez: %s\n", time.Since(start).Round(time.Millisecond))
 }
 
 // reorderFlags moves positional arguments to the end so flags are parsed
@@ -91,15 +91,15 @@ func reorderFlags(args []string) []string {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `docv — document vision kernel (PDF → evidence + markdown)
+	fmt.Fprintln(os.Stderr, `megrez — document vision kernel (PDF → evidence + markdown)
 
 usage:
-  docv extract <file.pdf> [--md out.md] [--json out.json]
+  megrez extract <file.pdf> [--md out.md] [--json out.json]
                           [--ocr auto|off|force] [--enhance auto|off|force]
                           [--lang zh-Hans,en-US] [--scale 3.0]
-  docv probe   <file.pdf>     page-level signals as JSON
-  docv text    <file.pdf>     raw text layer (debug)
-  docv version
+  megrez probe   <file.pdf>     page-level signals as JSON
+  megrez text    <file.pdf>     raw text layer (debug)
+  megrez version
 
 env:
   DOCV_MODEL_URL   OpenAI-compatible vision endpoint (enables --enhance)
@@ -111,7 +111,7 @@ env:
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "docv: error:", err)
+	fmt.Fprintln(os.Stderr, "megrez: error:", err)
 	os.Exit(1)
 }
 

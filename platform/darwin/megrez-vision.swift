@@ -1,6 +1,6 @@
-// docv-vision — macOS system OCR helper for docvision.
+// megrez-vision — macOS system OCR helper for megrez.
 //
-// usage: docv-vision <file.pdf> <pages:1,3,5> <scale> <langs:zh-Hans,en-US>
+// usage: megrez-vision <file.pdf> <pages:1,3,5> <scale> <langs:zh-Hans,en-US>
 // output: {"pages":[{"page":1,"lines":[{"text":..,"x":..,"y":..,"w":..,"h":..,"conf":..}]}]}
 //
 // Coordinates are PDF points with the origin at the bottom-left of the page,
@@ -42,7 +42,7 @@ func emit(_ doc: DocOut) -> Never {
 
 let args = CommandLine.arguments
 
-// render mode: docv-vision --render <pdf> <page> <scale> <out.png>
+// render mode: megrez-vision --render <pdf> <page> <scale> <out.png>
 if args.count >= 6, args[1] == "--render" {
     let pdfPath = args[2]
     let pageNo = Int(args[3]) ?? 1
@@ -74,7 +74,7 @@ if args.count >= 6, args[1] == "--render" {
 }
 
 guard args.count >= 3 else {
-    print("{\"pages\":[],\"error\":\"usage: docv-vision <pdf> <pages> <scale> <langs>\"}")
+    print("{\"pages\":[],\"error\":\"usage: megrez-vision <pdf> <pages> <scale> <langs>\"}")
     exit(2)
 }
 

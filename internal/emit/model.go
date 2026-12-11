@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/fuyao/docvision/internal/layout"
+	"github.com/fuyao/megrez/internal/layout"
 )
 
 // Block types.

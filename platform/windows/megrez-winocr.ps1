@@ -1,10 +1,10 @@
-﻿# docv-winocr.ps1 — docvision · Windows 系统 OCR 适配器（WinRT，零第三方依赖）
+﻿# megrez-winocr.ps1 — megrez · Windows 系统 OCR 适配器（WinRT，零第三方依赖）
 #
-# 输出与 mac 侧 docv-vision 一致的 JSON：
+# 输出与 mac 侧 megrez-vision 一致的 JSON：
 #   {"pages":[{"page":1,"lines":[{"text":..,"x":..,"y":..,"w":..,"h":..,"conf":..}]}]}
 # 坐标单位：PDF 点（pt），原点在页面左下角，与文字层抽取使用同一坐标系。
 #
-# 用法：powershell -NoProfile -ExecutionPolicy Bypass -File docv-winocr.ps1 `
+# 用法：powershell -NoProfile -ExecutionPolicy Bypass -File megrez-winocr.ps1 `
 #         -Path C:\a.pdf -Pages 1,3 -Scale 3.0 -Lang zh-Hans,en-US
 # 退出码：0 成功 | 2 参数/文件错 | 3 系统 OCR 语言缺失 | 4 渲染或识别失败
 #

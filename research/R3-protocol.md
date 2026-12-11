@@ -1,6 +1,6 @@
 # R3 · 文档识别结果输出协议（证据包）技术笔记
 
-> 目标：给 docvision 定一份「证据包」输出协议，既能被程序稳定消费（Go struct / JSON Schema 校验），
+> 目标：给 megrez 定一份「证据包」输出协议，既能被程序稳定消费（Go struct / JSON Schema 校验），
 > 也能直接喂给 agent（MCP tool 返回值），并且能回答「这个字是从哪来的、多可信、谁改过」。
 > 本文所有结论附来源；不确定的地方在 §8 单列，不猜。
 
@@ -349,7 +349,7 @@ L2 的 `type` 取值：`text / title / index / list / interline_equation / image
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docvision.local/schema/evidence-pack-0.1.0.json",
+  "$id": "https://megrez.local/schema/evidence-pack-0.1.0.json",
   "title": "DocVisionEvidencePack",
   "type": "object",
   "additionalProperties": false,
@@ -392,7 +392,7 @@ L2 的 `type` 取值：`text / title / index / list / interline_equation / image
           "additionalProperties": false,
           "required": ["name", "version", "route"],
           "properties": {
-            "name": { "type": "string", "description": "docvision" },
+            "name": { "type": "string", "description": "megrez" },
             "version": { "type": "string" },
             "platform": { "type": ["string", "null"], "enum": ["macos", "windows", "linux", null] },
             "route": {
@@ -696,7 +696,7 @@ L2 的 `type` 取值：`text / title / index / list / interline_equation / image
       "uri": null
     },
     "producer": {
-      "name": "docvision",
+      "name": "megrez",
       "version": "0.3.0",
       "platform": "macos",
       "route": "hybrid",
@@ -1071,11 +1071,11 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
 
 | 工具 | 代价 | 典型返回 | 什么时候调 |
 |---|---|---|---|
-| `docvision_probe` | 极低（只读元数据/抽样） | < 2 KB | 先问「这文档值不值得解析、怎么解析」 |
-| `docvision_extract` | 高（可能真跑 OCR） | 受 `max_chars` 限制 | 要正文 |
-| `docvision_get_blocks` | 零（读缓存） | 指定几个块 | 已知 block_id，要原文/证据 |
-| `docvision_verify` | 中（二次 OCR，局部） | 小 | 怀疑某块错了 |
-| `docvision_render_page` | 低 | 一张 PNG | 要「眼见为实」 |
+| `megrez_probe` | 极低（只读元数据/抽样） | < 2 KB | 先问「这文档值不值得解析、怎么解析」 |
+| `megrez_extract` | 高（可能真跑 OCR） | 受 `max_chars` 限制 | 要正文 |
+| `megrez_get_blocks` | 零（读缓存） | 指定几个块 | 已知 block_id，要原文/证据 |
+| `megrez_verify` | 中（二次 OCR，局部） | 小 | 怀疑某块错了 |
+| `megrez_render_page` | 低 | 一张 PNG | 要「眼见为实」 |
 
 **关键点：`probe` 必须便宜且能单独用**。如果只有一个 `extract`，agent 想判断「这是不是扫描件」就得付全量 OCR 的代价——这正是当前 agent 用文档工具最贵的一类浪费。
 
@@ -1094,7 +1094,7 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
 ```json
 [
   {
-    "name": "docvision_probe",
+    "name": "megrez_probe",
     "title": "探测文档可识别性",
     "description": "不跑 OCR，快速返回页数、页面尺寸/旋转、文本层覆盖率、语言、是否含表格/印章/手写，以及建议的解析路径。用于决定后续是否值得 extract。",
     "inputSchema": {
@@ -1138,7 +1138,7 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
   },
 
   {
-    "name": "docvision_extract",
+    "name": "megrez_extract",
     "title": "抽取结构化内容",
     "description": "解析文档并返回分页、分块的内容。默认只返回前 max_chars 个字符的 markdown + 块清单与游标；用 cursor 继续取下一页数据。不要用它一次取整本文档。",
     "inputSchema": {
@@ -1208,7 +1208,7 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
   },
 
   {
-    "name": "docvision_get_blocks",
+    "name": "megrez_get_blocks",
     "title": "按 block_id 回捞证据",
     "description": "从已解析结果中取指定块的完整内容（含 spans / 表格结构 / 置信度 / provenance）。一次最多 50 个块。",
     "inputSchema": {
@@ -1238,7 +1238,7 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
   },
 
   {
-    "name": "docvision_verify",
+    "name": "megrez_verify",
     "title": "二次识别校验",
     "description": "对指定块或指定页面区域用第二个引擎（或更高精度模式）重新识别，返回逐引擎文本、相似度与一致性判定。用于「这个字段/签名认错了吗」。",
     "inputSchema": {
@@ -1311,7 +1311,7 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
   },
 
   {
-    "name": "docvision_render_page",
+    "name": "megrez_render_page",
     "title": "渲染页面截图",
     "description": "把某页（或某块区域）渲染成 PNG 返回，用于视觉核对（印章、手写、表格线）。当需要「看图确认」时用它，不要用 extract 抓文本猜。",
     "inputSchema": {
@@ -1343,7 +1343,7 @@ MCP 的 tool 是 **model-controlled** 的：模型自己决定调哪个（[Tools
 
 补充规范细节（2025-11-25）：
 
-- tool name 只允许 `A-Za-z0-9_-`，长度 1~128（所以我们用下划线，不用 `docvision.extract` 也行）。
+- tool name 只允许 `A-Za-z0-9_-`，长度 1~128（所以我们用下划线，不用 `megrez.extract` 也行）。
 - `inputSchema` 无 `$schema` 时默认按 2020-12 解释；无参数工具应写 `{"type":"object","additionalProperties":false}`。
 - 执行错误用 `isError: true` 放在 result 里（不要用 JSON-RPC error），这样模型能看到错误并自我纠正；**协议级错误才用 JSON-RPC error**。
 - `annotations` 客户端不可信（安全提示原文如此），但 `readOnlyHint: true` 对我们全是只读工具是准确的。

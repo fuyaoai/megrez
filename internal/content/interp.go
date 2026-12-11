@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/fuyao/docvision/internal/pdfdoc"
+	"github.com/fuyao/megrez/internal/pdfdoc"
 )
 
 // Matrix is a PDF affine matrix [a b c d e f].

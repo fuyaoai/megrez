@@ -1,4 +1,4 @@
-module github.com/fuyao/docvision
+module github.com/fuyao/megrez
 
 go 1.26.2
 

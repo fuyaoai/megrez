@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/fuyao/docvision/internal/content"
-	"github.com/fuyao/docvision/internal/emit"
+	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyao/megrez/internal/emit"
 )
 
 // Decision values.

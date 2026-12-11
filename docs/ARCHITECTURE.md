@@ -14,7 +14,7 @@ OCR 本身不在 Go 里重写：**mac 用 Vision，Windows 用 WinRT**，各自�
 ## 分层
 
 ```
-cmd/docv             CLI（extract / probe / text / version）
+cmd/megrez             CLI（extract / probe / text / version）
   ├─ internal/pdfdoc     pdfcpu 封装：页、几何、解码后的内容流、字体与 ToUnicode
   ├─ internal/content    内容流解释器：字形坐标、矢量线段、矩形、渲染模式
   ├─ internal/table      矢量线 → 网格 → 单元格（lattice 策略）
@@ -22,8 +22,8 @@ cmd/docv             CLI（extract / probe / text / version）
   ├─ internal/route      逐页信号 → 路由决策 + 可疑清单
   ├─ internal/ocr        系统 OCR 适配器（darwin/windows）+ 模型适配器（HTTP）
   └─ internal/emit       证据包结构 + Markdown 渲染
-platform/darwin/docv-vision.swift     PDFKit 渲染 + Vision 识别（JSON 输出）
-platform/windows/docv-winocr.ps1      WinRT 渲染 + OCR（JSON 输出）
+platform/darwin/megrez-vision.swift     PDFKit 渲染 + Vision 识别（JSON 输出）
+platform/windows/megrez-winocr.ps1      WinRT 渲染 + OCR（JSON 输出）
 ```
 
 ## 关键设计

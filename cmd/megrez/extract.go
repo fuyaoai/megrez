@@ -9,18 +9,18 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/fuyao/docvision/internal/content"
-	"github.com/fuyao/docvision/internal/emit"
-	"github.com/fuyao/docvision/internal/layout"
-	"github.com/fuyao/docvision/internal/ocr"
-	"github.com/fuyao/docvision/internal/pdfdoc"
-	"github.com/fuyao/docvision/internal/route"
-	"github.com/fuyao/docvision/internal/table"
+	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyao/megrez/internal/emit"
+	"github.com/fuyao/megrez/internal/layout"
+	"github.com/fuyao/megrez/internal/ocr"
+	"github.com/fuyao/megrez/internal/pdfdoc"
+	"github.com/fuyao/megrez/internal/route"
+	"github.com/fuyao/megrez/internal/table"
 )
 
 const (
 	Version = "0.2.0"
-	Schema  = "docvision/1"
+	Schema  = "megrez/1"
 )
 
 type Source struct {
@@ -41,7 +41,7 @@ type Meta struct {
 }
 
 type Document struct {
-	Meta   Meta        `json:"docvision"`
+	Meta   Meta        `json:"megrez"`
 	Source Source      `json:"source"`
 	Pages  []emit.Page `json:"pages"`
 }
@@ -64,7 +64,7 @@ func runExtract(path string, opt extractOpts) error {
 	}
 	warn := func(format string, a ...any) {
 		msg := fmt.Sprintf(format, a...)
-		fmt.Fprintln(os.Stderr, "docv: "+msg)
+		fmt.Fprintln(os.Stderr, "megrez: "+msg)
 	}
 
 	ropt := route.DefaultOptions()
@@ -230,7 +230,7 @@ func runExtract(path string, opt extractOpts) error {
 			return err
 		}
 		if opt.verbose {
-			fmt.Fprintf(os.Stderr, "docv: wrote %s (%d chars)\n", opt.mdPath, len(md))
+			fmt.Fprintf(os.Stderr, "megrez: wrote %s (%d chars)\n", opt.mdPath, len(md))
 		}
 	}
 	return nil

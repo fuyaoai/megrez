@@ -1,6 +1,9 @@
-# docvision
+# Megrez DocVision
 
-PDF → **结构化证据 + Markdown** 的本地识别内核。给知识库、给 agent、给自己用。
+**Megrez（天权）** —— PDF → **结构化证据 + Markdown** 的本地识别内核。给知识库、给 agent、给自己用。
+
+> 名取北斗第四星「天权」，中文本义为「衡器」：识别之外，核心是**称量可信度、指出哪里不敢信**。
+> 二进制 / CLI 叫 `megrez`，短别名 `mz`。
 
 - **轻**：一个 Go 二进制（约 15MB），无 JVM、无 Python、无 torch
 - **快**：纯文字 PDF 约 1ms/页；表格用矢量线重建，不烧模型
@@ -8,16 +11,16 @@ PDF → **结构化证据 + Markdown** 的本地识别内核。给知识库、�
 - **诚实**：输出的是"证据包"（坐标、置信度、可疑清单），不是一句"识别完成"
 
 ```bash
-$ docv extract 合同.pdf --md 合同.md --json 合同.json
+$ mz extract 合同.pdf --md 合同.md --json 合同.json
 ```
 
 ## 安装
 
 ```bash
 # 需要 Go 1.22+
-git clone <repo> && cd docvision
-make build          # -> bin/docv
-make build-all      # -> bin/docv-{darwin-arm64,darwin-amd64,windows-amd64,linux-amd64}
+git clone <repo> && cd megrez
+make build          # -> bin/megrez
+make build-all      # -> bin/megrez-{darwin-arm64,darwin-amd64,windows-amd64,linux-amd64}
 ```
 
 macOS 需要 Xcode Command Line Tools（`swiftc`，首次运行会自动编译 OCR 助手）。
@@ -26,12 +29,12 @@ Windows 需要 PowerShell 5.1（Win10/11 自带）。
 ## 用法
 
 ```bash
-docv extract in.pdf --md out.md                  # Markdown
-docv extract in.pdf --json out.json              # 证据包
-docv extract in.pdf --ocr force                  # 强制走系统 OCR
-docv extract in.pdf --enhance force              # 强制送模型（需配置端点）
-docv probe   in.pdf                              # 只看每页信号与路由
-docv text    in.pdf                              # 只抽文字层（调试）
+megrez extract in.pdf --md out.md                  # Markdown
+megrez extract in.pdf --json out.json              # 证据包
+megrez extract in.pdf --ocr force                  # 强制走系统 OCR
+megrez extract in.pdf --enhance force              # 强制送模型（需配置端点）
+megrez probe   in.pdf                              # 只看每页信号与路由
+megrez text    in.pdf                              # 只抽文字层（调试）
 ```
 
 配置模型（OpenAI 兼容端点，本地或云端）：
@@ -39,7 +42,7 @@ docv text    in.pdf                              # 只抽文字层（调试）
 ```bash
 export DOCV_MODEL_URL=http://127.0.0.1:8080/v1
 export DOCV_MODEL_NAME=minicpm-ocr
-docv extract scan.pdf --enhance auto --md scan.md
+megrez extract scan.pdf --enhance auto --md scan.md
 ```
 
 ## 它怎么判断

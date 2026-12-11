@@ -1,6 +1,6 @@
 # R1 · PDF 文字层 → 结构化块：内容流解析、字符编码、表格重建、阅读顺序
 
-> 技术笔记，面向 docvision 内核实现（Go）。所有参数值、阈值、行为描述都注明来源；凡我自己给的经验值，都标 `[经验值·未验证]`。
+> 技术笔记，面向 megrez 内核实现（Go）。所有参数值、阈值、行为描述都注明来源；凡我自己给的经验值，都标 `[经验值·未验证]`。
 >
 > **验证方式（重要）**：本机网络只能访问少数域名（arxiv / pypi / gitlab.freedesktop.org / readthedocs / ghostscript）。GitHub 的 raw 与 blob 内容在本环境**不可读**（`curl` 直接超时/重置），所以我是用 `pip download` 拿到源码包后**逐行阅读本地源码**来核对行号与默认值的：
 >
@@ -100,7 +100,7 @@ Trm = [ Tfs·Th   0    0 ]  ×  Tm  ×  CTM
 - 来源：pdfplumber `pdfplumber/ctm.py:4-5` 明确写「For more details, see the PDF Reference, 6th Ed., Section 4.2.2 ("Common Transformations")」，同文件给出 `scale_x/scale_y/skew_x/skew_y` 的算法（从 a,b,c,d 反解缩放与斜切，**判断「这行字是不是歪的/旋转的」就用这套**）。
 - 页面级初始 CTM 与 `/Rotate` 的处理见 pdfminer `pdfinterp.py:1364-1380`（rotate 90/180/270 各给一个矩阵），**这是唯一正确处理页面旋转的地方**，自己写解析器极易漏掉。
 
-> 落地点：docvision 内部统一用「**上左原点、单位 pt**」的页面坐标系（pdfplumber 也是这样，见 `pdfplumber/page.py:180-190` 的 `_invert_box`），进内核时立刻翻一次 y，之后所有算法只看一种坐标系，避免反复换算出错。
+> 落地点：megrez 内部统一用「**上左原点、单位 pt**」的页面坐标系（pdfplumber 也是这样，见 `pdfplumber/page.py:180-190` 的 `_invert_box`），进内核时立刻翻一次 y，之后所有算法只看一种坐标系，避免反复换算出错。
 
 ### 1.2 文本相关操作符清单（语义 + 对坐标的影响）
 
@@ -860,7 +860,7 @@ sort.SliceStable(blocks, func(i, j int) bool {
 3. **Type3 字体的 bbox**：`FontMatrix` 的 `hscale/vscale` 参与宽度计算（`pdffont.py:1094-1099`），但**没有 `Widths` 时宽度为 0**，此时所有后续字形 x 坐标重叠。真实 Type3 文档（尤其 MathType 公式）上的表现我没实测。
 4. **中文 CID 字体的 TrueType cmap 反查**：pdfminer 只在 `Adobe-Identity`/`Adobe-UCS` 且 `FontFile2` 存在时启用（`pdffont.py:1147-1155`）；`FontFile3`（CFF）没有 cmap 表，无法救。**这条 fallback 的成功率我没有实测数据**，只知道它在「Word/LaTeX 导出的中文 PDF，subtype=Type0，Identity-H，FontFile2」这类文件上应该有效。
 5. **§1.5 的四象限判据阈值（imageRatio > 0.6）是我给的经验值**，OCRmyPDF 本身只用布尔标记（`has_text/has_visible_text/has_vector/images`），没有面积比例阈值。
-6. **§2.4 的六个判据阈值（1% / 0.5% / 40% / 5%）和打分权重全部是 `[经验值·未验证]`**，来源只有工程直觉 + pypdf/pdfminer 的故障表征。**建议在 docvision 上先采集 50–100 个真实坏 PDF 做 ROC 标定**。
+6. **§2.4 的六个判据阈值（1% / 0.5% / 40% / 5%）和打分权重全部是 `[经验值·未验证]`**，来源只有工程直觉 + pypdf/pdfminer 的故障表征。**建议在 megrez 上先采集 50–100 个真实坏 PDF 做 ROC 标定**。
 7. **§4.2 的 `minGapY/minGapX` 没有权威默认值**：原始 XY-Cut 论文（Ha/Haralick/Phillips 1995）我没能读到全文，只通过 XY-Cut++ 的引用和 poppler 的常数间接定值。
 8. **XY-Cut++ 的完整复现**：论文给了公式与参数，但 **Phase 4 的权重微调是在 2.8k 文档上 grid search 的**，我不知道其训练数据构成，直接照搬权重到中文合同/报表上可能不优。另外它的 FPS/精度数字（98.8 BLEU、514 FPS）依赖 PP-DocLayout 与 GPU，与我们的离线场景不可比。
 9. **camelot 版本差异**：我只核对了 2.2.0（`engine="combined"` 默认、playa 替代 pdfminer）。**0.10.x 的默认值是 `line_scale=15, line_tol=2, joint_tol=2`（与 2.2.0 一致）但无 `engine` 参数**；网上文章多基于 0.x，请不要混用。
