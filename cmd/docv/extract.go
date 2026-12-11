@@ -162,6 +162,17 @@ func runExtract(path string, opt extractOpts) error {
 					low++
 				}
 			}
+			txtChars := 0
+			for _, b := range lp.Blocks {
+				txtChars += len([]rune(b.Text()))
+			}
+			if txtChars < 40 {
+				ep.Suspect = append(ep.Suspect, emit.Suspect{
+					Reason:     "sparse_ocr",
+					Detail:     fmt.Sprintf("system OCR produced only %d chars on a scanned page", txtChars),
+					Suggestion: "enhance",
+				})
+			}
 			if low > 0 {
 				ep.Suspect = append(ep.Suspect, emit.Suspect{
 					Reason:     "low_confidence_ocr",
