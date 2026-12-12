@@ -27,6 +27,23 @@ megrez extract doc.pdf --md out.md --tables-model=pp
 
 触发条件：页面出现 `Table N` / `表 N` 题注，或规则引擎已检测到表格。其余页面完全不走模型（保持 1ms 快路径）。
 
+## 轻装方案（定版，2026-12-12）
+
+不做 OCR、不用单元格检测模型，文字全部取自 PDF 文字层：
+
+| 模型 | 体积 | 作用 |
+|---|---|---|
+| PP-DocLayout-M | 22.6 MB | 版面（默认） |
+| PP-DocLayout-L | 124 MB | 版面（页面像有表格时用） |
+| SLANet_plus | 6.9 MB | 表格结构 |
+| PP-LCNet_x1_0_table_cls | 6.6 MB | 表格分类 |
+
+合计 152 MB（完整 PP 方案 615 MB）。基准：overall **0.7719** / NID 0.8548 / TEDS 0.7296 / MHS 0.5616。
+
+实现：`platform/paddle/pp_struct.py`（结构 tokens + 单元格多边形）→ Go `internal/table/slanet` 负责按 PDF 文字层填字并生成 HTML。
+
+**扫描件表格**：文字层为空时单元格会是空的，此时需要系统 OCR 先出文字——这条路径已接通但未评测。
+
 ## 部署形态（待办）
 
 - 现在是 Python 守护进程（`platform/paddle/pp_tables.py`），首次加载模型 ~40s，之后每页 15–25s（CPU）
