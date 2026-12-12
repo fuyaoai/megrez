@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -32,15 +33,33 @@ func main() {
 		tablesModel := fs.String("tables-model", "off", "off | pp (PP-Structure SLANet_plus via local python)")
 		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
 		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
+		outdir := fs.String("outdir", "", "batch mode: write <outdir>/<name>.md for every input")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
 		if fs.NArg() < 1 {
 			usage()
 		}
-		err := runExtract(fs.Arg(0), extractOpts{
+		opts := extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
 			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder,
-		})
-		if err != nil {
+		}
+		if *outdir != "" {
+			// batch: one process, one model load, many documents
+			if err := os.MkdirAll(*outdir, 0o755); err != nil {
+				fail(err)
+			}
+			for _, in := range fs.Args() {
+				base := strings.TrimSuffix(filepath.Base(in), filepath.Ext(in))
+				o := opts
+				o.mdPath = filepath.Join(*outdir, base+".md")
+				o.jsonPath = ""
+				if err := runExtract(in, o); err != nil {
+					fmt.Fprintf(os.Stderr, "megrez: %s: %v\n", in, err)
+				}
+			}
+			CloseSharedBackend()
+			break
+		}
+		if err := runExtract(fs.Arg(0), opts); err != nil {
 			fail(err)
 		}
 	case "probe":
@@ -91,6 +110,7 @@ func main() {
 func reorderFlags(args []string) []string {
 	needsValue := map[string]bool{
 		"md": true, "json": true, "ocr": true, "enhance": true, "lang": true, "scale": true,
+		"outdir": true, "tables-model": true,
 	}
 	var flags, pos []string
 	for i := 0; i < len(args); i++ {

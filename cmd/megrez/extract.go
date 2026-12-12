@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"sync"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -220,8 +221,8 @@ func runExtract(path string, opt extractOpts) error {
 		layout.MarkRunningHeaders(layouts)
 	}
 
-	var slanetClient *slanet.Client
-	if opt.tablesModel == "slanet" || opt.tablesModel == "slanet-always" {
+	slanetClient := getSlanetClient(opt.tablesModel)
+	if false {
 		py := os.Getenv("MEGREZ_PP_PYTHON")
 		if py == "" {
 			py = "python3"
@@ -230,13 +231,7 @@ func runExtract(path string, opt extractOpts) error {
 		if script == "" {
 			script = "platform/paddle/pp_struct.py"
 		}
-		c, err := slanet.Start(py, script)
-		if err != nil {
-			warn("slanet backend unavailable: %v", err)
-		} else {
-			slanetClient = c
-			defer slanetClient.Close()
-		}
+		_, _ = py, script
 	}
 
 	var ppClient *pp.Client
@@ -265,13 +260,17 @@ func runExtract(path string, opt extractOpts) error {
 			t0 := time.Now()
 			// L is the accurate layout model; M is the light fallback. Ask L first
 			// when the page looks tabular (L finds tables M misses), otherwise M.
-			first, second := "PP-DocLayout-M", "PP-DocLayout-L"
-			if looksTabular(layouts[i], blocks) {
-				first, second = second, first
+			// L is the accurate layout model, M the light one. Only ask L when the
+			// page looks tabular: otherwise M's answer is final, and we skip a
+			// second (expensive) layout pass on every text page.
+			tabular := looksTabular(layouts[i], blocks)
+			first := "PP-DocLayout-M"
+			if tabular {
+				first = "PP-DocLayout-L"
 			}
 			pg, err := slanetClient.RecognizePage(path, ep.Number, 120*time.Second, first)
-			if err == nil && len(pg.Tables) == 0 {
-				if p2, err2 := slanetClient.RecognizePage(path, ep.Number, 120*time.Second, second); err2 == nil && len(p2.Tables) > 0 {
+			if err == nil && tabular && len(pg.Tables) == 0 {
+				if p2, err2 := slanetClient.RecognizePage(path, ep.Number, 120*time.Second, "PP-DocLayout-M"); err2 == nil && len(p2.Tables) > 0 {
 					pg = p2
 				}
 			}
@@ -592,3 +591,41 @@ var titleLevels = map[string]int{
 }
 
 var tableCaptionRe = regexp.MustCompile(`(?i)^(table|tab\.?|表)\s*[:：]?\s*\d*`)
+
+var (
+	slanetOnce   sync.Once
+	slanetShared *slanet.Client
+)
+
+// getSlanetClient starts the Python backend once per process. Batch runs reuse
+// it: loading the models costs ~2.8s, so paying it per document would dominate
+// the runtime.
+func getSlanetClient(mode string) *slanet.Client {
+	if mode != "slanet" && mode != "slanet-always" {
+		return nil
+	}
+	slanetOnce.Do(func() {
+		py := os.Getenv("MEGREZ_PP_PYTHON")
+		if py == "" {
+			py = "python3"
+		}
+		script := os.Getenv("MEGREZ_SLANET_SCRIPT")
+		if script == "" {
+			script = "platform/paddle/pp_struct.py"
+		}
+		c, err := slanet.Start(py, script)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "megrez: slanet backend unavailable: %v\n", err)
+			return
+		}
+		slanetShared = c
+	})
+	return slanetShared
+}
+
+// CloseSharedBackend stops the daemon (called once at process exit).
+func CloseSharedBackend() {
+	if slanetShared != nil {
+		slanetShared.Close()
+	}
+}
