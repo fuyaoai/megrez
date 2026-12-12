@@ -3,3 +3,8 @@ bin/
 tests/corpus/local/
 tests/corpus/*.pdf
 !tests/corpus/synthetic-table.pdf
+# 自建评测集：真实案卷副本 + 输出（含个人信息，绝不入库）
+eval/samples/
+eval/out/
+eval/metrics.tsv
+eval/sources.tsv

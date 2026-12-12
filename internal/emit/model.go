@@ -95,7 +95,9 @@ type Cell struct {
 
 // FromLayout converts a laid-out page into emitted blocks and tables.
 func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
-	var blocks []Block
+	// blocks is always a non-nil slice: consumers index it without a nil check,
+	// and `null` vs `[]` in JSON is a schema lie about "no blocks on this page".
+	blocks := make([]Block, 0, len(p.Blocks))
 	idx := 0
 	for _, b := range p.Blocks {
 		for _, grp := range splitParagraphs(b) {
