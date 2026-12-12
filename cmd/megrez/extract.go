@@ -62,6 +62,7 @@ type extractOpts struct {
 	verbose  bool
 	tablesModel string // off | pp
 	streamOrder bool   // trust the content-stream order when it is self-consistent
+	regionOrder bool   // order blocks by the layout model's regions
 }
 
 func runExtract(path string, opt extractOpts) error {
@@ -288,8 +289,13 @@ func runExtract(path string, opt extractOpts) error {
 				if n := layout.SplitByRegions(layouts[i], regs); n > 0 && opt.verbose {
 					fmt.Fprintf(os.Stderr, "regions page %d: cut %d lines\n", ep.Number, n)
 				}
-				// 2) then let the content stream decide the order, if it is self-consistent
-				if opt.streamOrder && layout.OrderByStream(layouts[i], glyphPages[i], regs) {
+				// 2) reading order: regions first (the model separates columns even
+				//    when the gutter is a few points wide), then the content stream
+				if opt.regionOrder && layout.OrderByRegions(layouts[i], regs) {
+					if opt.verbose {
+						fmt.Fprintf(os.Stderr, "region order page %d\n", ep.Number)
+					}
+				} else if opt.streamOrder && layout.OrderByStream(layouts[i], glyphPages[i], regs) {
 					if opt.verbose {
 						fmt.Fprintf(os.Stderr, "stream order page %d\n", ep.Number)
 					}

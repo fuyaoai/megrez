@@ -31,13 +31,14 @@ func main() {
 		verbose := fs.Bool("v", false, "verbose logging")
 		tablesModel := fs.String("tables-model", "off", "off | pp (PP-Structure SLANet_plus via local python)")
 		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
+		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
 		if fs.NArg() < 1 {
 			usage()
 		}
 		err := runExtract(fs.Arg(0), extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
-			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder,
+			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder,
 		})
 		if err != nil {
 			fail(err)

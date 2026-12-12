@@ -122,7 +122,21 @@ func streamTrusted(lines []Line, order []int, regions []Region, pageH float64) b
 		lastCol, lastY = c, lines[i].Y
 	}
 	// a real column layout switches a handful of times, not dozens
-	return switches <= len(regions)+2
+	if switches > len(regions)+2 {
+		return false
+	}
+	// With regions the model returns one box per paragraph, so column identity
+	// is lost. Fall back to x: a line that jumps back up *and* keeps its x
+	// position is a genuine out-of-order write.
+	lastX, lastY2 := math.NaN(), 0.0
+	for _, i := range idx {
+		l := lines[i]
+		if !math.IsNaN(lastX) && math.Abs(l.X-lastX) < 20 && l.Y > lastY2+2 {
+			return false
+		}
+		lastX, lastY2 = l.X, l.Y
+	}
+	return true
 
 }
 
