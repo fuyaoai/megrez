@@ -61,6 +61,7 @@ type extractOpts struct {
 	scale    float64
 	verbose  bool
 	tablesModel string // off | pp
+	streamOrder bool   // trust the content-stream order when it is self-consistent
 }
 
 func runExtract(path string, opt extractOpts) error {
@@ -276,6 +277,23 @@ func runExtract(path string, opt extractOpts) error {
 			if err != nil {
 				warn("slanet page %d: %v", ep.Number, err)
 			} else {
+				// layout-model text regions: cut lines that straddle two columns
+				var regs []layout.Region
+				for _, bx := range pg.Boxes {
+					if bx.Label == "text" || bx.Label == "paragraph_title" || bx.Label == "doc_title" || bx.Label == "list" {
+						regs = append(regs, layout.Region{Box: bx.Box, Label: bx.Label})
+					}
+				}
+				// 1) cut lines that straddle two regions (two columns merged into one word)
+				if n := layout.SplitByRegions(layouts[i], regs); n > 0 && opt.verbose {
+					fmt.Fprintf(os.Stderr, "regions page %d: cut %d lines\n", ep.Number, n)
+				}
+				// 2) then let the content stream decide the order, if it is self-consistent
+				if opt.streamOrder && layout.OrderByStream(layouts[i], glyphPages[i], regs) {
+					if opt.verbose {
+						fmt.Fprintf(os.Stderr, "stream order page %d\n", ep.Number)
+					}
+				}
 				// layout-model titles: split them out of their block, keep block order
 				var tb []layout.TitleBox
 				for _, bx := range pg.Boxes {
@@ -307,16 +325,19 @@ func runExtract(path string, opt extractOpts) error {
 					})
 				}
 				if len(keep) > 0 {
-					// keep the layout model's own reading order: text that lives
-					// inside a table must not stay in the body stream as well
-					var rest []emit.Block
-					for _, blk := range blocks {
-						if insideAnyTable(blk.BBox, keep) {
-							continue
-						}
-						rest = append(rest, blk)
+					// text already placed inside a cell must not stay in the body
+					// stream as well, or it appears twice. Drop at line level: a
+					// caption or a "Source: …" note often shares a block with the
+					// table body, and dropping the whole block loses it.
+					var htmls []string
+					for _, t := range keep {
+						htmls = append(htmls, t.HTML)
 					}
-					blocks = rest
+					if n := layout.DropTableLines(layouts[i], htmls); n > 0 && opt.verbose {
+						fmt.Fprintf(os.Stderr, "table page %d: dropped %d lines already in cells\n", ep.Number, n)
+					}
+					blocks, tables = emit.FromLayout(layouts[i], ep.Number, engs[i])
+					tables = keep
 					tables = keep
 					engineTrace["table:slanet"]++
 					if opt.verbose {
@@ -512,6 +533,21 @@ func wantsModelTable(lp *layout.Page, blocks []emit.Block) bool {
 		}
 	}
 	return rows >= 6 && rows >= wide
+}
+
+// blockTextInCells reports whether the block's text was already placed inside a
+// table cell.
+func blockTextInCells(txt string, tables []emit.Table) bool {
+	t := strings.TrimSpace(txt)
+	if t == "" {
+		return false
+	}
+	for _, tb := range tables {
+		if strings.Contains(tb.HTML, t) {
+			return true
+		}
+	}
+	return false
 }
 
 func insideAnyTable(bb [4]float64, tables []emit.Table) bool {

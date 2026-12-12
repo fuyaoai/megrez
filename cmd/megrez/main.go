@@ -30,13 +30,14 @@ func main() {
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
 		tablesModel := fs.String("tables-model", "off", "off | pp (PP-Structure SLANet_plus via local python)")
+		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
 		if fs.NArg() < 1 {
 			usage()
 		}
 		err := runExtract(fs.Arg(0), extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
-			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel,
+			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder,
 		})
 		if err != nil {
 			fail(err)
@@ -57,6 +58,10 @@ func main() {
 		}
 	case "dump-blocks":
 		if err := dumpBlocks(os.Args[2], os.Args[3]); err != nil {
+			fail(err)
+		}
+	case "dump-stream":
+		if err := dumpStream(os.Args[2], os.Args[3]); err != nil {
 			fail(err)
 		}
 	case "dump-lines":
