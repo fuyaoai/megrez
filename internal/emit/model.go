@@ -4,6 +4,7 @@ package emit
 import (
 	"fmt"
 	"math"
+	"os"
 	"sort"
 	"strings"
 	"unicode"
@@ -17,6 +18,8 @@ const (
 	TypeParagraph = "paragraph"
 	TypeList      = "list"
 	TypeTable     = "table"
+	TypeHeader    = "page_header"
+	TypeFooter    = "page_footer"
 	TypeFigure    = "figure"
 )
 
@@ -109,8 +112,25 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 			if conf < 0.45 {
 				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
 			}
-			level := headingLevel(grp, p)
+			level := 0
+			if grp.Kind == "" {
+				level = headingLevel(grp, p)
+			}
+			if engine == "system-ocr" && level > 0 {
+				// OCR text has no font weight/size we can trust: only explicit
+				// section numbering counts as a heading, otherwise the model
+				// flags ledger lines and totals as headings.
+				t := strings.TrimSpace(grp.Text())
+				if numberedLevel(t) == 0 && !isSectionMarker(t) && !isAllCapsHeading(t) {
+					level = 0
+				}
+			}
 			typ := classify(grp)
+			if grp.Kind == layout.KindPageHeader {
+				typ = TypeHeader
+			} else if grp.Kind == layout.KindPageFooter {
+				typ = TypeFooter
+			}
 			if level > 0 {
 				typ = TypeHeading
 			}
@@ -300,6 +320,21 @@ func classify(b layout.Block) string {
 func numberedLevel(s string) int {
 	i := 0
 	dots := 0
+	// "A", "B.1", "C.2.3" style appendix numbering
+	if len(s) > 1 && s[0] >= 'A' && s[0] <= 'Z' && (s[1] == '.' || s[1] == ' ') {
+		i = 1
+		for i < len(s) && (s[i] == '.' || (s[i] >= '0' && s[i] <= '9')) {
+			if s[i] == '.' {
+				dots++
+			}
+			i++
+		}
+		if i < len(s) && s[i] == ' ' {
+			return dots + 1
+		}
+		i = 0
+		dots = 0
+	}
 	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
 		i++
 	}
@@ -425,17 +460,34 @@ func headingLevel(b layout.Block, p *layout.Page) int {
 	if lvl := numberedLevel(txt); lvl > 0 && len(b.Lines) == 1 {
 		return lvl
 	}
+	sz0 := b.Lines[0].Size
+	strict := os.Getenv("MEGREZ_HEAD") == "strict"
+	if strict {
+		// only strong evidence: clearly larger text, or bold + larger
+		if len(b.Lines) == 1 && sz0 >= body*1.45 && len([]rune(txt)) <= 80 {
+			return 1
+		}
+		if b.Lines[0].Bold && len(b.Lines) == 1 && sz0 >= body*1.12 && len([]rune(txt)) <= 70 {
+			return 2
+		}
+		if isAllCapsHeading(txt) && len(b.Lines) == 1 && sz0 >= body*1.05 && len([]rune(txt)) <= 60 {
+			return 2
+		}
+		return 0
+	}
 	// ALL CAPS short lines are headings in academic/legal layouts
 	if isAllCapsHeading(txt) && len(b.Lines) == 1 {
 		return 1
 	}
 	// bold, short, at least body size
-	if b.Lines[0].Bold && len(b.Lines) == 1 && b.Lines[0].Size >= body*0.98 && len([]rune(txt)) <= 70 {
+	if b.Lines[0].Bold && len(b.Lines) == 1 && sz0 >= body*0.98 && len([]rune(txt)) <= 70 {
 		return 2
 	}
 	// size-rank fallback: largest size on the page is level 1, next level 2 …
-	if lvl, ok := sizeRanks(p)[round1(b.Lines[0].Size)]; ok && len([]rune(txt)) <= 90 {
-		return lvl
+	if os.Getenv("MEGREZ_HEAD") != "mid" {
+		if lvl, ok := sizeRanks(p)[round1(sz0)]; ok && len([]rune(txt)) <= 90 {
+			return lvl
+		}
 	}
 	sz := b.Lines[0].Size
 	ratio := sz / body
@@ -532,4 +584,57 @@ func groupConfidence(b layout.Block, engine string) float64 {
 		return 0.95
 	}
 	return sum / float64(n)
+}
+
+// pageBodySize returns the size with the most characters on the page.
+func pageBodySize(p *layout.Page) float64 {
+	counts := map[float64]int{}
+	for _, b := range p.Blocks {
+		for _, l := range b.Lines {
+			counts[round1(l.Size)] += len([]rune(l.Text()))
+		}
+	}
+	best, n := 0.0, -1
+	for sz, c := range counts {
+		if c > n {
+			best, n = sz, c
+		}
+	}
+	if best <= 0 {
+		return 10
+	}
+	return best
+}
+
+// mergeSuperscripts folds standalone superscript numbers into the previous line.
+func mergeSuperscripts(groups []layout.Block, body float64) []layout.Block {
+	var out []layout.Block
+	for _, g := range groups {
+		txt := strings.TrimSpace(g.Text())
+		if isSupMarker(txt) && len(g.Lines) == 1 && g.Lines[0].Size < body*0.82 && len(out) > 0 {
+			prev := &out[len(out)-1]
+			if len(prev.Lines) > 0 {
+				last := &prev.Lines[len(prev.Lines)-1]
+				if len(last.Frags) > 0 {
+					last.Frags[len(last.Frags)-1].Text += txt
+					last.W += g.Lines[0].W
+					continue
+				}
+			}
+		}
+		out = append(out, g)
+	}
+	return out
+}
+
+func isSupMarker(s string) bool {
+	if s == "" || len(s) > 2 {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }

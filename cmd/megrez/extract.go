@@ -117,6 +117,9 @@ func runExtract(path string, opt extractOpts) error {
 	}
 
 	var pages []emit.Page
+	var layouts []*layout.Page
+	var engs []string
+	var eps []emit.Page
 	for _, w := range works {
 		ep := emit.Page{
 			Number: w.num, Width: w.pdf.Width, Height: w.pdf.Height, Rotate: w.pdf.Rotate,
@@ -193,14 +196,30 @@ func runExtract(path string, opt extractOpts) error {
 			}
 		}
 
-		blocks, tables := emit.FromLayout(lp, w.num, eng)
+		layouts = append(layouts, lp)
+		engs = append(engs, eng)
+		eps = append(eps, ep)
+	}
+
+	// running headers/footers are a document-level property: isolate edge
+	// lines first, then decide by repetition + page-number patterns
+	if os.Getenv("MEGREZ_NO_EDGE") == "" {
+		for _, lp := range layouts {
+			layout.SplitEdgeLines(lp)
+		}
+		layout.MarkRunningHeaders(layouts)
+	}
+
+	for i := range eps {
+		ep := eps[i]
+		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
 		ep.Blocks, ep.Tables = blocks, tables
-		engineTrace[eng]++
+		engineTrace[engs[i]]++
 
 		// model escalation for flagged pages
 		if model != nil && (opt.enhMode == "auto" || opt.enhMode == "force") && needsEnhance(ep) {
 			if err := enhancePage(&ep, path, model, opt.scale); err != nil {
-				warn("enhance page %d failed: %v", w.num, err)
+				warn("enhance page %d failed: %v", ep.Number, err)
 			} else {
 				engineTrace["model:"+model.Model]++
 			}

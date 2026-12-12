@@ -2,6 +2,7 @@ package table
 
 import (
 	"fmt"
+	"regexp"
 	"math"
 	"os"
 	"sort"
@@ -71,8 +72,17 @@ func DetectBanded(rows []layout.Line, pageH, pageW float64) []layout.Table {
 	if os.Getenv("MEGREZ_DEBUG") != "" {
 		fmt.Fprintf(os.Stderr, "bands: rows=%d cols=%d\n", len(rows), len(cols))
 	}
-	if len(cols) < 3 || len(cols) > 12 {
+	if len(cols) < 3 || len(cols) > 9 {
 		return nil
+	}
+	// a caption right above the band is strong evidence ("Table 1", "表 2")
+	hasCaption := false
+	for _, l := range rows {
+		t := strings.TrimSpace(l.Text())
+		if captionRe.MatchString(t) {
+			hasCaption = true
+			break
+		}
 	}
 
 	var out []layout.Table
@@ -86,7 +96,7 @@ func DetectBanded(rows []layout.Line, pageH, pageW float64) []layout.Table {
 			}
 			j++
 		}
-		if t := bandTable(rows[i:j], cols, pageH, pageW); t != nil {
+		if t := bandTable(rows[i:j], cols, pageH, pageW); t != nil && ((hasCaption && t.Rows >= 3) || t.Rows >= 8) {
 			out = append(out, *t)
 			i = j
 			continue
@@ -163,6 +173,8 @@ type rowCand struct {
 	cols   []int
 	anchor []float64
 }
+
+var captionRe = regexp.MustCompile(`(?i)^(table|tab\.?|表)\s*\d+`)
 
 type colIV struct {
 	x1, x2 float64

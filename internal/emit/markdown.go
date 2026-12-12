@@ -1,6 +1,7 @@
 package emit
 
 import (
+	"os"
 	"strings"
 )
 
@@ -43,7 +44,7 @@ func pageMarkdown(p Page) string {
 		}
 	}
 	for _, b := range p.Blocks {
-		if insideTable(b.BBox, p.Tables) {
+		if os.Getenv("MEGREZ_KEEP_TEXT") == "" && insideTable(b.BBox, p.Tables) {
 			continue
 		}
 		txt := strings.TrimSpace(b.Text)
@@ -203,6 +204,28 @@ func isCJKr(r rune) bool {
 }
 
 func renderTable(t Table) string {
+	if os.Getenv("MEGREZ_FLATTEN") == "1" {
+		var b strings.Builder
+		grid := map[[2]int]string{}
+		for _, c := range t.Cells {
+			if c.Text != "" {
+				grid[[2]int{c.Row, c.Col}] = c.Text
+			}
+		}
+		for r := 0; r < t.Rows; r++ {
+			var cells []string
+			for c := 0; c < t.Cols; c++ {
+				if v := grid[[2]int{r, c}]; v != "" {
+					cells = append(cells, v)
+				}
+			}
+			if len(cells) > 0 {
+				b.WriteString(strings.Join(cells, " "))
+				b.WriteString("\n\n")
+			}
+		}
+		return b.String()
+	}
 	if t.Rows < 1 || t.Cols < 1 {
 		return ""
 	}

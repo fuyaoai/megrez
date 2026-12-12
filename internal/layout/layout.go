@@ -43,11 +43,18 @@ func (l Line) Text() string {
 	return strings.TrimSpace(b.String())
 }
 
+// Block kinds for edge material that must not be merged into paragraphs.
+const (
+	KindPageHeader = "page_header"
+	KindPageFooter = "page_footer"
+)
+
 // Block is a vertical group of lines (XY-Cut leaf).
 type Block struct {
 	Lines []Line
 	X, Y  float64
 	W, H  float64
+	Kind  string // "", KindPageHeader, KindPageFooter
 }
 
 // Text joins the block's lines into a paragraph-ish string.
@@ -186,7 +193,53 @@ func buildLinesMode(gs []content.Glyph, split bool) []Line {
 		cur = append(cur, it)
 	}
 	flush()
+	if split && os.Getenv("MEGREZ_REJOIN") == "1" {
+		lines = rejoinMarkers(lines)
+	}
 	return lines
+}
+
+// rejoinMarkers puts a bare section marker ("B", "2") back together with the
+// heading text that follows it on the same baseline.
+func rejoinMarkers(lines []Line) []Line {
+	var out []Line
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if i+1 < len(lines) {
+			n := lines[i+1]
+			t := strings.TrimSpace(l.Text())
+			if isBareMarker(t) && len(l.Frags) == 1 &&
+				math.Abs(l.Y-n.Y) < 2 && math.Abs(l.Size-n.Size) < 1.5 {
+				merged := l
+				merged.Frags = append(append([]Frag{}, l.Frags...), n.Frags...)
+				merged.W = n.X + n.W - merged.X
+				out = append(out, merged)
+				i++
+				continue
+			}
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+func isBareMarker(s string) bool {
+	if s == "" || len(s) > 4 {
+		return false
+	}
+	hasDigit, hasUpper := false, false
+	for _, r := range s {
+		switch {
+		case r >= '0' && r <= '9':
+			hasDigit = true
+		case r >= 'A' && r <= 'Z':
+			hasUpper = true
+		case r == '.':
+		default:
+			return false
+		}
+	}
+	return hasDigit || hasUpper
 }
 
 // splitWideGaps breaks a visual line at gaps wide enough to be a column gutter
@@ -198,7 +251,7 @@ func splitWideGaps(l Line) []Line {
 	var out []Line
 	start := 0
 	for i := 1; i < len(l.Frags); i++ {
-		if l.Frags[i].Gap > math.Max(1.6*l.Size, 12) {
+		if l.Frags[i].Gap > math.Max(1.0*l.Size, 9) {
 			out = append(out, makeLine(l.Frags[start:i]))
 			start = i
 		}
