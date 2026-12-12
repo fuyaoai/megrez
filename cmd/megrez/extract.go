@@ -2,13 +2,17 @@ package main
 
 import (
 	"crypto/sha256"
-	"sort"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
 	"time"
+
+	"github.com/fuyao/megrez/internal/table/pp"
 
 	"github.com/fuyao/megrez/internal/content"
 	"github.com/fuyao/megrez/internal/emit"
@@ -55,6 +59,7 @@ type extractOpts struct {
 	lang     string
 	scale    float64
 	verbose  bool
+	tablesModel string // off | pp
 }
 
 func runExtract(path string, opt extractOpts) error {
@@ -210,9 +215,50 @@ func runExtract(path string, opt extractOpts) error {
 		layout.MarkRunningHeaders(layouts)
 	}
 
+	var ppClient *pp.Client
+	if opt.tablesModel == "pp" {
+		py := os.Getenv("MEGREZ_PP_PYTHON")
+		if py == "" {
+			py = "python3"
+		}
+		script := os.Getenv("MEGREZ_PP_SCRIPT")
+		if script == "" {
+			script = "platform/paddle/pp_tables.py"
+		}
+		c, err := pp.Start(py, script)
+		if err != nil {
+			warn("table model unavailable: %v", err)
+		} else {
+			ppClient = c
+			defer ppClient.Close()
+		}
+	}
+
 	for i := range eps {
 		ep := eps[i]
 		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
+		if ppClient != nil && wantsModelTable(blocks) {
+			t0 := time.Now()
+			ts, err := ppClient.Recognize(path, ep.Number, 180*time.Second)
+			if err != nil {
+				warn("table model page %d: %v", ep.Number, err)
+			} else if len(ts) > 0 {
+				var keep []emit.Table
+				for _, t := range ts {
+					if t.BBox == [4]float64{} {
+						continue
+					}
+					keep = append(keep, emit.Table{HTML: t.HTML, BBox: t.BBox})
+				}
+				if len(keep) > 0 {
+					tables = keep
+					engineTrace["table:pp"]++
+					if opt.verbose {
+						fmt.Fprintf(os.Stderr, "table model page %d: %d tables in %s\n", ep.Number, len(keep), time.Since(t0).Round(time.Millisecond))
+					}
+				}
+			}
+		}
 		ep.Blocks, ep.Tables = blocks, tables
 		engineTrace[engs[i]]++
 
@@ -347,3 +393,21 @@ func writeJSON(path string, v any) error {
 	buf = append(buf, '\n')
 	return os.WriteFile(path, buf, 0o644)
 }
+
+// wantsModelTable reports whether a page is likely to contain a table worth
+// sending to the table model: a caption ("Table 3", "表 2") or an existing
+// detected table.
+func wantsModelTable(blocks []emit.Block) bool {
+	for _, b := range blocks {
+		t := strings.TrimSpace(b.Text)
+		if tableCaptionRe.MatchString(t) {
+			return true
+		}
+		if b.Type == emit.TypeTable {
+			return true
+		}
+	}
+	return false
+}
+
+var tableCaptionRe = regexp.MustCompile(`(?i)^(table|tab\.?|表)\s*[:：]?\s*\d*`)

@@ -80,6 +80,7 @@ type Suspect struct {
 
 // Table is the emitted table.
 type Table struct {
+	HTML  string     `json:"html,omitempty"` // set when a table model produced the markup
 	BBox  [4]float64 `json:"bbox"`
 	Rows  int        `json:"rows"`
 	Cols  int        `json:"cols"`

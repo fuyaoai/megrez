@@ -29,13 +29,14 @@ func main() {
 		lang := fs.String("lang", "zh-Hans,en-US", "OCR languages")
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
+		tablesModel := fs.String("tables-model", "off", "off | pp (PP-Structure SLANet_plus via local python)")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
 		if fs.NArg() < 1 {
 			usage()
 		}
 		err := runExtract(fs.Arg(0), extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
-			lang: *lang, scale: *scale, verbose: *verbose,
+			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel,
 		})
 		if err != nil {
 			fail(err)

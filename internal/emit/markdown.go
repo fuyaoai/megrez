@@ -204,6 +204,9 @@ func isCJKr(r rune) bool {
 }
 
 func renderTable(t Table) string {
+	if t.HTML != "" {
+		return t.HTML + "\n\n"
+	}
 	if os.Getenv("MEGREZ_FLATTEN") == "1" {
 		var b strings.Builder
 		grid := map[[2]int]string{}
