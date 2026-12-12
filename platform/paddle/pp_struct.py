@@ -19,7 +19,18 @@ import numpy as np
 import pypdfium2 as pdfium
 from paddlex import create_model
 
-LAYOUT = create_model(model_name="PP-DocLayout-M")
+import os as _os
+
+DEFAULT_LAYOUT = _os.environ.get("MEGREZ_LAYOUT_MODEL", "PP-DocLayout-M")
+_MODELS = {}
+
+
+def layout_model(name=None):
+    """Layout models are created on demand: the common case only needs one."""
+    name = name or DEFAULT_LAYOUT
+    if name not in _MODELS:
+        _MODELS[name] = create_model(model_name=name)
+    return _MODELS[name]
 STRUCT = create_model(model_name="SLANet_plus")
 
 
@@ -40,6 +51,7 @@ def handle(req):
     pdf_path = req["pdf"]
     page_no = int(req.get("page", 1))
     scale = float(req.get("scale", 2.0))
+    layout_name = req.get("layout") or DEFAULT_LAYOUT
     doc = pdfium.PdfDocument(pdf_path)
     img = doc[page_no - 1].render(scale=scale).to_pil()
     arr = np.array(img)
@@ -47,7 +59,7 @@ def handle(req):
 
     regions = []
     layout_boxes = []
-    for res in LAYOUT.predict(arr):
+    for res in layout_model(layout_name).predict(arr):
         d = res if isinstance(res, dict) else getattr(res, "json", {})
         for box in (d.get("boxes") or []):
             label = str(box.get("label") or box.get("cls_id") or "")

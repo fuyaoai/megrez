@@ -261,7 +261,18 @@ func runExtract(path string, opt extractOpts) error {
 		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
 		if slanetClient != nil && (opt.tablesModel == "slanet-always" || wantsModelTable(layouts[i], blocks)) {
 			t0 := time.Now()
-			pg, err := slanetClient.RecognizePage(path, ep.Number, 90*time.Second)
+			// L is the accurate layout model; M is the light fallback. Ask L first
+			// when the page looks tabular (L finds tables M misses), otherwise M.
+			first, second := "PP-DocLayout-M", "PP-DocLayout-L"
+			if looksTabular(layouts[i], blocks) {
+				first, second = second, first
+			}
+			pg, err := slanetClient.RecognizePage(path, ep.Number, 120*time.Second, first)
+			if err == nil && len(pg.Tables) == 0 {
+				if p2, err2 := slanetClient.RecognizePage(path, ep.Number, 120*time.Second, second); err2 == nil && len(p2.Tables) > 0 {
+					pg = p2
+				}
+			}
 			if err != nil {
 				warn("slanet page %d: %v", ep.Number, err)
 			} else {
@@ -512,6 +523,22 @@ func insideAnyTable(bb [4]float64, tables []emit.Table) bool {
 		}
 	}
 	return false
+}
+
+// looksTabular decides which layout model to use for a page.
+func looksTabular(lp *layout.Page, blocks []emit.Block) bool {
+	if wantsModelTable(lp, blocks) {
+		return true
+	}
+	rows, wide := 0, 0
+	for _, r := range lp.Rows {
+		if len(r.Frags) >= 3 {
+			rows++
+		} else {
+			wide++
+		}
+	}
+	return rows >= 6 && rows >= wide
 }
 
 var titleLevels = map[string]int{

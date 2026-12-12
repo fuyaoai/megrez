@@ -33,9 +33,10 @@ type Table struct {
 }
 
 type request struct {
-	PDF   string  `json:"pdf"`
-	Page  int     `json:"page"`
-	Scale float64 `json:"scale"`
+	PDF    string  `json:"pdf"`
+	Page   int     `json:"page"`
+	Scale  float64 `json:"scale"`
+	Layout string  `json:"layout,omitempty"`
 }
 
 type response struct {
@@ -77,13 +78,15 @@ func Start(python, script string) (*Client, error) {
 
 // Recognize returns the tables on one page.
 func (c *Client) Recognize(pdf string, page int, timeout time.Duration) ([]Table, error) {
-	p, err := c.RecognizePage(pdf, page, timeout)
+	p, err := c.RecognizePage(pdf, page, timeout, "")
 	return p.Tables, err
 }
 
-// RecognizePage returns tables and layout regions for one page.
-func (c *Client) RecognizePage(pdf string, page int, timeout time.Duration) (Page, error) {
-	req, _ := json.Marshal(request{PDF: pdf, Page: page, Scale: 2.0})
+// RecognizePage returns tables and layout regions for one page. layout selects
+// the layout model ("PP-DocLayout-M" by default, "PP-DocLayout-L" for pages that
+// look like they carry a table).
+func (c *Client) RecognizePage(pdf string, page int, timeout time.Duration, layout string) (Page, error) {
+	req, _ := json.Marshal(request{PDF: pdf, Page: page, Scale: 2.0, Layout: layout})
 	if _, err := c.stdin.Write(append(req, '\n')); err != nil {
 		return Page{}, err
 	}
