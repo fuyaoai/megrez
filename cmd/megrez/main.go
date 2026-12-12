@@ -55,6 +55,14 @@ func main() {
 		if err := runText(os.Args[2]); err != nil {
 			fail(err)
 		}
+	case "dump-blocks":
+		if err := dumpBlocks(os.Args[2], os.Args[3]); err != nil {
+			fail(err)
+		}
+	case "dump-lines":
+		if err := dumpLines(os.Args[2], os.Args[3]); err != nil {
+			fail(err)
+		}
 	case "debug-lines":
 		pg := 1
 		if len(os.Args) > 4 {

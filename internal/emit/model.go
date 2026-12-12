@@ -104,7 +104,13 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 	blocks := make([]Block, 0, len(p.Blocks))
 	idx := 0
 	for _, b := range p.Blocks {
-		for _, grp := range splitParagraphs(b) {
+		groups := splitParagraphs(b)
+		if p.ModelTitles {
+			// the layout model already told us where paragraphs start; keep each
+			// block as one unit so a title that was split out stays its own block
+			groups = []layout.Block{b}
+		}
+		for _, grp := range groups {
 			txt := strings.TrimSpace(grp.Text())
 			if txt == "" {
 				continue
@@ -114,7 +120,12 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
 			}
 			level := 0
-			if grp.Kind == "" {
+			switch {
+			case grp.Level > 0:
+				level = grp.Level
+			case p.ModelTitles:
+				// the layout model already labelled every title on this page
+			case grp.Kind == "":
 				level = headingLevel(grp, p)
 			}
 			if engine == "system-ocr" && level > 0 {

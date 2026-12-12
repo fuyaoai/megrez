@@ -55,6 +55,7 @@ type Block struct {
 	X, Y  float64
 	W, H  float64
 	Kind  string // "", KindPageHeader, KindPageFooter
+	Level int    // heading level from a layout model (0 = not a heading)
 }
 
 // Text joins the block's lines into a paragraph-ish string.
@@ -75,6 +76,10 @@ type Page struct {
 	// together). Borderless table detection needs them: splitting a table row
 	// into per-cell lines destroys the row structure.
 	Rows []Line
+	// ModelTitles is set when a layout model supplied title labels. The
+	// size/bold heuristics are then switched off: measured MHS 0.417 → 0.517
+	// with model labels, but the heuristics add false positives on top.
+	ModelTitles bool
 }
 
 // Build lays out one page.

@@ -29,6 +29,7 @@ func pageMarkdown(p Page) string {
 	var items []item
 	// keep the reading order produced by layout; tables are merged in by position
 	ti := 0
+	_ = ti
 	flushTablesBefore := func(top float64) {
 		for ti < len(p.Tables) {
 			t := p.Tables[ti]
@@ -60,7 +61,8 @@ func pageMarkdown(p Page) string {
 			if b.Level > 6 {
 				b.Level = 6
 			}
-			items = append(items, item{b.BBox[1] + b.BBox[3], strings.Repeat("#", b.Level) + " " + txt})
+			// a heading is one line: "A\nContributions" must render as one
+			items = append(items, item{b.BBox[1] + b.BBox[3], strings.Repeat("#", b.Level) + " " + oneLine(txt)})
 		case TypeList:
 			items = append(items, item{b.BBox[1] + b.BBox[3], listMarkdown(txt)})
 		default:
@@ -201,6 +203,10 @@ func needsSpace(prev, next string) bool {
 
 func isCJKr(r rune) bool {
 	return (r >= 0x4E00 && r <= 0x9FFF) || (r >= 0x3000 && r <= 0x303F) || (r >= 0xFF00 && r <= 0xFFEF)
+}
+
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(strings.ReplaceAll(s, "\n", " ")), " ")
 }
 
 func renderTable(t Table) string {

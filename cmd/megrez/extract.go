@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/fuyao/megrez/internal/table/pp"
+	"github.com/fuyao/megrez/internal/table/slanet"
 
 	"github.com/fuyao/megrez/internal/content"
 	"github.com/fuyao/megrez/internal/emit"
@@ -122,6 +123,7 @@ func runExtract(path string, opt extractOpts) error {
 	}
 
 	var pages []emit.Page
+	var glyphPages [][]content.Glyph
 	var layouts []*layout.Page
 	var engs []string
 	var eps []emit.Page
@@ -202,6 +204,7 @@ func runExtract(path string, opt extractOpts) error {
 		}
 
 		layouts = append(layouts, lp)
+		glyphPages = append(glyphPages, w.raw.Glyphs)
 		engs = append(engs, eng)
 		eps = append(eps, ep)
 	}
@@ -213,6 +216,25 @@ func runExtract(path string, opt extractOpts) error {
 			layout.SplitEdgeLines(lp)
 		}
 		layout.MarkRunningHeaders(layouts)
+	}
+
+	var slanetClient *slanet.Client
+	if opt.tablesModel == "slanet" || opt.tablesModel == "slanet-always" {
+		py := os.Getenv("MEGREZ_PP_PYTHON")
+		if py == "" {
+			py = "python3"
+		}
+		script := os.Getenv("MEGREZ_SLANET_SCRIPT")
+		if script == "" {
+			script = "platform/paddle/pp_struct.py"
+		}
+		c, err := slanet.Start(py, script)
+		if err != nil {
+			warn("slanet backend unavailable: %v", err)
+		} else {
+			slanetClient = c
+			defer slanetClient.Close()
+		}
 	}
 
 	var ppClient *pp.Client
@@ -237,7 +259,62 @@ func runExtract(path string, opt extractOpts) error {
 	for i := range eps {
 		ep := eps[i]
 		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
-		if ppClient != nil && wantsModelTable(blocks) {
+		if slanetClient != nil && (opt.tablesModel == "slanet-always" || wantsModelTable(layouts[i], blocks)) {
+			t0 := time.Now()
+			pg, err := slanetClient.RecognizePage(path, ep.Number, 90*time.Second)
+			if err != nil {
+				warn("slanet page %d: %v", ep.Number, err)
+			} else {
+				// layout-model titles: split them out of their block, keep block order
+				var tb []layout.TitleBox
+				for _, bx := range pg.Boxes {
+					if lv, ok := titleLevels[bx.Label]; ok {
+						tb = append(tb, layout.TitleBox{Box: bx.Box, Level: lv})
+					}
+				}
+				if len(tb) > 0 {
+					layout.ApplyTitleBoxes(layouts[i], tb)
+					layouts[i].ModelTitles = true
+					blocks, tables = emit.FromLayout(layouts[i], ep.Number, engs[i])
+				}
+			}
+			ts := pg.Tables
+			if err == nil && len(ts) > 0 {
+				var keep []emit.Table
+				pageH := layouts[i].Height
+				for _, t := range ts {
+					html := slanet.BuildHTML(t, glyphPages[i], pageH)
+					if html == "" {
+						continue
+					}
+					// the model reports image coordinates (origin top-left); the
+					// evidence pack uses PDF space (origin bottom-left)
+					b := t.BBox
+					keep = append(keep, emit.Table{
+						HTML: html,
+						BBox: [4]float64{b[0], pageH - b[3], b[2] - b[0], b[3] - b[1]},
+					})
+				}
+				if len(keep) > 0 {
+					// keep the layout model's own reading order: text that lives
+					// inside a table must not stay in the body stream as well
+					var rest []emit.Block
+					for _, blk := range blocks {
+						if insideAnyTable(blk.BBox, keep) {
+							continue
+						}
+						rest = append(rest, blk)
+					}
+					blocks = rest
+					tables = keep
+					engineTrace["table:slanet"]++
+					if opt.verbose {
+						fmt.Fprintf(os.Stderr, "slanet page %d: %d tables in %s\n", ep.Number, len(keep), time.Since(t0).Round(time.Millisecond))
+					}
+				}
+			}
+		}
+		if ppClient != nil && wantsModelTable(layouts[i], blocks) {
 			t0 := time.Now()
 			ts, err := ppClient.Recognize(path, ep.Number, 180*time.Second)
 			if err != nil {
@@ -397,17 +474,52 @@ func writeJSON(path string, v any) error {
 // wantsModelTable reports whether a page is likely to contain a table worth
 // sending to the table model: a caption ("Table 3", "表 2") or an existing
 // detected table.
-func wantsModelTable(blocks []emit.Block) bool {
+func wantsModelTable(lp *layout.Page, blocks []emit.Block) bool {
 	for _, b := range blocks {
-		t := strings.TrimSpace(b.Text)
-		if tableCaptionRe.MatchString(t) {
+		if tableCaptionRe.MatchString(strings.TrimSpace(b.Text)) || b.Type == emit.TypeTable {
 			return true
 		}
-		if b.Type == emit.TypeTable {
+	}
+	if lp == nil {
+		return false
+	}
+	// grid-like page: several rows made of short aligned fragments
+	rows, wide := 0, 0
+	for _, r := range lp.Rows {
+		if len(r.Frags) >= 3 {
+			short := 0
+			for _, f := range r.Frags {
+				if len([]rune(f.Text)) <= 24 {
+					short++
+				}
+			}
+			if short >= 2 {
+				rows++
+			}
+		} else {
+			wide++
+		}
+	}
+	return rows >= 6 && rows >= wide
+}
+
+func insideAnyTable(bb [4]float64, tables []emit.Table) bool {
+	for _, t := range tables {
+		ox := max(0, min(bb[0]+bb[2], t.BBox[2])-max(bb[0], t.BBox[0]))
+		oy := max(0, min(bb[1]+bb[3], t.BBox[3])-max(bb[1], t.BBox[1]))
+		if ox*oy > 0.5*bb[2]*max(bb[3], 1) {
 			return true
 		}
 	}
 	return false
+}
+
+var titleLevels = map[string]int{
+	"doc_title":       1,
+	"paragraph_title": 2,
+	"title":           2,
+	"chart_title":     2,
+	"table_title":     2,
 }
 
 var tableCaptionRe = regexp.MustCompile(`(?i)^(table|tab\.?|表)\s*[:：]?\s*\d*`)
