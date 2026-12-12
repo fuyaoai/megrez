@@ -135,7 +135,7 @@ func runExtract(path string, opt extractOpts) error {
 			all := lp.Rows
 			sort.SliceStable(all, func(i, j int) bool { return all[i].Y > all[j].Y })
 			if os.Getenv("MEGREZ_ALIGNED") == "1" {
-				if at := table.DetectBanded(all); len(at) > 0 {
+				if at := table.DetectBanded(all, w.pdf.Height, w.pdf.Width); len(at) > 0 {
 					lp.Tables = append(lp.Tables, at...)
 				} else if at := table.DetectAligned(all); len(at) > 0 {
 					lp.Tables = append(lp.Tables, at...)

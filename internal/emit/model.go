@@ -362,6 +362,53 @@ func isSectionMarker(s string) bool {
 	return false
 }
 
+// sizeRanks maps a font size to a heading level for the page: the largest
+// distinct size above body text becomes level 1, the next level 2, and so on.
+func sizeRanks(p *layout.Page) map[float64]int {
+	counts := map[float64]int{}
+	for _, b := range p.Blocks {
+		for _, l := range b.Lines {
+			if l.Size > 0 {
+				counts[round1(l.Size)] += len([]rune(l.Text()))
+			}
+		}
+	}
+	if len(counts) == 0 {
+		return nil
+	}
+	// body size = size with the most characters
+	body, best := 0.0, -1
+	for sz, n := range counts {
+		if n > best {
+			body, best = sz, n
+		}
+	}
+	var sizes []float64
+	for sz := range counts {
+		if sz > body*1.06 {
+			sizes = append(sizes, sz)
+		}
+	}
+	sort.Sort(sort.Reverse(sort.Float64Slice(sizes)))
+	// keep at most 4 heading sizes, require each to occur at least twice
+	var keep []float64
+	for _, sz := range sizes {
+		if counts[sz] >= 2 {
+			keep = append(keep, sz)
+		}
+	}
+	ranks := map[float64]int{}
+	for i, sz := range keep {
+		if i >= 4 {
+			break
+		}
+		ranks[sz] = i + 1
+	}
+	return ranks
+}
+
+func round1(v float64) float64 { return math.Round(v*10) / 10 }
+
 func headingLevel(b layout.Block, p *layout.Page) int {
 	body := bodySize(p)
 	if len(b.Lines) == 0 || body <= 0 {
@@ -385,6 +432,10 @@ func headingLevel(b layout.Block, p *layout.Page) int {
 	// bold, short, at least body size
 	if b.Lines[0].Bold && len(b.Lines) == 1 && b.Lines[0].Size >= body*0.98 && len([]rune(txt)) <= 70 {
 		return 2
+	}
+	// size-rank fallback: largest size on the page is level 1, next level 2 …
+	if lvl, ok := sizeRanks(p)[round1(b.Lines[0].Size)]; ok && len([]rune(txt)) <= 90 {
+		return lvl
 	}
 	sz := b.Lines[0].Size
 	ratio := sz / body

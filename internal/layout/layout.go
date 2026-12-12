@@ -82,7 +82,7 @@ func Build(glyphs []content.Glyph, tables []Table, width, height float64) *Page 
 		blocks = append(blocks, xyCut(buildLines(lg), 0)...)
 		blocks = append(blocks, xyCut(buildLines(rg), 0)...)
 	} else {
-		blocks = xyCut(buildLines(glyphs), 0)
+		blocks = orderLines(buildLines(glyphs))
 	}
 	sortBlocks(blocks)
 	p := &Page{Width: width, Height: height, Blocks: blocks, Tables: tables, Rows: rows}
@@ -198,7 +198,7 @@ func splitWideGaps(l Line) []Line {
 	var out []Line
 	start := 0
 	for i := 1; i < len(l.Frags); i++ {
-		if l.Frags[i].Gap > math.Max(0.9*l.Size, 7) {
+		if l.Frags[i].Gap > math.Max(1.6*l.Size, 12) {
 			out = append(out, makeLine(l.Frags[start:i]))
 			start = i
 		}

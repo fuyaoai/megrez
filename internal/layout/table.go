@@ -22,6 +22,14 @@ type Table struct {
 	Score      float64 // 0..1 confidence that this is a real table
 }
 
+// CellAt returns the text of the cell at (row,col) ("" when empty).
+func (t *Table) CellAt(row, col int) string {
+	if c := t.cellAt(row, col); c != nil {
+		return c.Text
+	}
+	return ""
+}
+
 // cellAt returns the cell covering (row,col), or nil.
 func (t *Table) cellAt(row, col int) *Cell {
 	for i := range t.Cells {
