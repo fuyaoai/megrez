@@ -240,3 +240,32 @@ OmniDocBench（OpenDataLab，CVPR 2025，1651 页 / 10 类 / 5 语言）**只提
 **结论**：以当前 OCR 路径去跑 OmniDocBench 会排在末位。它衡量的能力（VLM 级 OCR + LaTeX）与我们当前的定位（文字层精确抽取 + 轻量本地）不是同一件事。
 
 顺带修了一处：OCR 语言默认值加 `zh-Hant`（原先只有简繁混排时的简体），对港台文档有帮助；竖排仍不支持。
+
+## DP-Bench（第三方榜单，2026-12-13）
+
+**发现**：`opendataloader-bench` 的语料就是 **DP-Bench**（Upstage）的 200 份 PDF，文件名一致（`01030000000001.pdf`…），NID/TEDS/TEDS-S 指标也是 Upstage 原创。opendataloader 用同一套语料和指标重新包装，把自己排到第一。
+
+DP-Bench 的榜单上是商业 API：Upstage（两档）、AWS、Google、Microsoft、LlamaParse、Unstructured。
+
+我们用它的**官方评测脚本**跑了自己的结果（`bench/dpbench_pred.py` 把 megrez 输出转成它的 prediction 格式）：
+
+| 引擎 | NID ↑ | TEDS ↑ | TEDS-S ↑ |
+|---|---|---|---|
+| upstage (standard) | 96.29 | 96.06 | 97.25 |
+| upstage (enhanced) | **96.62** | 95.59 | **97.62** |
+| aws | 95.97 | 95.48 | 96.99 |
+| llamaparse | 90.53 | 90.73 | 93.20 |
+| unstructured | 91.78 | 80.26 | 89.51 |
+| **megrez（含模型）** | **86.19** | **77.87** | **93.41** |
+| microsoft | 87.03 | 77.85 | 85.74 |
+| google | 82.17 | 78.30 | 80.71 |
+| megrez（纯规则） | 81.36 | 0.00 | 0.00 |
+
+**位置**：NID 第 6/7（高于 Google，略低于 Microsoft）；TEDS-S 第 5（高于 unstructured / microsoft / google）；TEDS 与 Microsoft 持平。
+
+**注意**
+- 榜单数字来自 2026-02-09，评测参数可能与我们略有差异（我们用 `--no-filter-by-gt-area`，坐标置零——Google 的提交也是零坐标）
+- 纯规则版 TEDS 为 0：表格质量兜底会抑制所有低分表格，这是「宁可不输出表格也不出错数字」的代价
+- 原始结果在 `docs/dpbench/*.eval.json`
+
+## 复现

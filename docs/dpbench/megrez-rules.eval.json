@@ -1,0 +1,2235 @@
+{
+  "ref_path": "reference.json",
+  "pred_path": "pred_rules.json",
+  "mode": "all",
+  "evaluate_merged_table": false,
+  "data_statistics": {
+    "total_gt_samples": 200,
+    "valid_predictions": 200,
+    "error_predictions": 0,
+    "missing_predictions": 0
+  },
+  "per_image_results": {
+    "01030000000001.pdf": {
+      "layout": {
+        "nid_score": 0.9838328792007266
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000002.pdf": {
+      "layout": {
+        "nid_score": 0.9804283604135894
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000003.pdf": {
+      "layout": {
+        "nid_score": 0.9664327707187559
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000004.pdf": {
+      "layout": {
+        "nid_score": 0.980089394555059
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000005.pdf": {
+      "layout": {
+        "nid_score": 0.8871794871794871
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000006.pdf": {
+      "layout": {
+        "nid_score": 0.8991354466858791
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000007.pdf": {
+      "layout": {
+        "nid_score": 0.751052315093205
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000008.pdf": {
+      "layout": {
+        "nid_score": 0.7709071813049758
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000009.pdf": {
+      "layout": {
+        "nid_score": 0.6272054638588502
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000010.pdf": {
+      "layout": {
+        "nid_score": 0.8602150537634408
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000011.pdf": {
+      "layout": {
+        "nid_score": 0.631629392971246
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000012.pdf": {
+      "layout": {
+        "nid_score": 0.5953162617640622
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000013.pdf": {
+      "layout": {
+        "nid_score": 0.753973584060891
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000014.pdf": {
+      "layout": {
+        "nid_score": 0.6904761904761905
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000015.pdf": {
+      "layout": {
+        "nid_score": 0.8629232039636663
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000016.pdf": {
+      "layout": {
+        "nid_score": 0.5679133858267716
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000017.pdf": {
+      "layout": {
+        "nid_score": 0.9759572573463936
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000018.pdf": {
+      "layout": {
+        "nid_score": 0.9606637984019667
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000019.pdf": {
+      "layout": {
+        "nid_score": 0.9877684153302527
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000020.pdf": {
+      "layout": {
+        "nid_score": 0.9553470919324579
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000021.pdf": {
+      "layout": {
+        "nid_score": 0.98825601879037
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000022.pdf": {
+      "layout": {
+        "nid_score": 0.9704972147720238
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000023.pdf": {
+      "layout": {
+        "nid_score": 0.9861878453038674
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000024.pdf": {
+      "layout": {
+        "nid_score": 0.9882788402220851
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000025.pdf": {
+      "layout": {
+        "nid_score": 0.9817256534813786
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000026.pdf": {
+      "layout": {
+        "nid_score": 0.9848024316109423
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000027.pdf": {
+      "layout": {
+        "nid_score": 0.15721800116890705
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000028.pdf": {
+      "layout": {
+        "nid_score": 0.6096997690531178
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000029.pdf": {
+      "layout": {
+        "nid_score": 0.6659556313993175
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000030.pdf": {
+      "layout": {
+        "nid_score": 0.6983389476129631
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000031.pdf": {
+      "layout": {
+        "nid_score": 0.6056321432779546
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000032.pdf": {
+      "layout": {
+        "nid_score": 0.9175824175824175
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000033.pdf": {
+      "layout": {
+        "nid_score": 0.9119627136198861
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000034.pdf": {
+      "layout": {
+        "nid_score": 0.8954158660444689
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000035.pdf": {
+      "layout": {
+        "nid_score": 0.894374282433984
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000036.pdf": {
+      "layout": {
+        "nid_score": 0.5810036464664003
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000037.pdf": {
+      "layout": {
+        "nid_score": 0.612484700122399
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000038.pdf": {
+      "layout": {
+        "nid_score": 0.7023149657645908
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000039.pdf": {
+      "layout": {
+        "nid_score": 0.6546712802768166
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000040.pdf": {
+      "layout": {
+        "nid_score": 0.6395136778115502
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000041.pdf": {
+      "layout": {
+        "nid_score": 0.6057430308111507
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000042.pdf": {
+      "layout": {
+        "nid_score": 0.8415518491660624
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000043.pdf": {
+      "layout": {
+        "nid_score": 0.581767955801105
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000044.pdf": {
+      "layout": {
+        "nid_score": 0.9456869009584665
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000045.pdf": {
+      "layout": {
+        "nid_score": 0.5928934010152285
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000046.pdf": {
+      "layout": {
+        "nid_score": 0.4452717795979151
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000047.pdf": {
+      "layout": {
+        "nid_score": 0.13725490196078427
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000048.pdf": {
+      "layout": {
+        "nid_score": 0.9801771404470688
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000049.pdf": {
+      "layout": {
+        "nid_score": 0.9716342082980525
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000050.pdf": {
+      "layout": {
+        "nid_score": 0.9684848484848484
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000051.pdf": {
+      "layout": {
+        "nid_score": 0.7835390946502058
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000052.pdf": {
+      "layout": {
+        "nid_score": 0.821024617431803
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000053.pdf": {
+      "layout": {
+        "nid_score": 0.8523325149070502
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000054.pdf": {
+      "layout": {
+        "nid_score": 0.8497517637836425
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000055.pdf": {
+      "layout": {
+        "nid_score": 0.8514745308310991
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000056.pdf": {
+      "layout": {
+        "nid_score": 0.8572815533980582
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000057.pdf": {
+      "layout": {
+        "nid_score": 0.8766564729867483
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000058.pdf": {
+      "layout": {
+        "nid_score": 0.8108426635238657
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000059.pdf": {
+      "layout": {
+        "nid_score": 0.8317689530685921
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000060.pdf": {
+      "layout": {
+        "nid_score": 0.8657505285412264
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000061.pdf": {
+      "layout": {
+        "nid_score": 0.8350282485875706
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000062.pdf": {
+      "layout": {
+        "nid_score": 0.8620689655172413
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000063.pdf": {
+      "layout": {
+        "nid_score": 0.8607221812822402
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000064.pdf": {
+      "layout": {
+        "nid_score": 0.7649558679306963
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000065.pdf": {
+      "layout": {
+        "nid_score": 0.820785597381342
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000066.pdf": {
+      "layout": {
+        "nid_score": 0.9587884806355511
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000067.pdf": {
+      "layout": {
+        "nid_score": 0.957551256136298
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000068.pdf": {
+      "layout": {
+        "nid_score": 0.9772510036321926
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000069.pdf": {
+      "layout": {
+        "nid_score": 0.9628761234857366
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000070.pdf": {
+      "layout": {
+        "nid_score": 0.7391304347826086
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000071.pdf": {
+      "layout": {
+        "nid_score": 0.8652291105121293
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000072.pdf": {
+      "layout": {
+        "nid_score": 0.7614061331338818
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000073.pdf": {
+      "layout": {
+        "nid_score": 0.9068600111544896
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000074.pdf": {
+      "layout": {
+        "nid_score": 0.9595755432036382
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000075.pdf": {
+      "layout": {
+        "nid_score": 0.9637455976797181
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000076.pdf": {
+      "layout": {
+        "nid_score": 0.5912457912457912
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000077.pdf": {
+      "layout": {
+        "nid_score": 0.9613861386138614
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000078.pdf": {
+      "layout": {
+        "nid_score": 0.7019189765458422
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000079.pdf": {
+      "layout": {
+        "nid_score": 0.9534706331045004
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000080.pdf": {
+      "layout": {
+        "nid_score": 0.9384122463510145
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000081.pdf": {
+      "layout": {
+        "nid_score": 0.61880088823094
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000082.pdf": {
+      "layout": {
+        "nid_score": 0.460243217960711
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000083.pdf": {
+      "layout": {
+        "nid_score": 0.46311176040905766
+      },
+      "table": {
+        "n_gt_tables": 3,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000084.pdf": {
+      "layout": {
+        "nid_score": 0.5201072386058981
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000085.pdf": {
+      "layout": {
+        "nid_score": 0.868312757201646
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000086.pdf": {
+      "layout": {
+        "nid_score": 0.9416083916083916
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000087.pdf": {
+      "layout": {
+        "nid_score": 0.9492232784604684
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000088.pdf": {
+      "layout": {
+        "nid_score": 0.14442518775274404
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000089.pdf": {
+      "layout": {
+        "nid_score": 0.12399256044637319
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000090.pdf": {
+      "layout": {
+        "nid_score": 0.1250781738586617
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000091.pdf": {
+      "layout": {
+        "nid_score": 0.9771968854282536
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000092.pdf": {
+      "layout": {
+        "nid_score": 0.9815150416817687
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000093.pdf": {
+      "layout": {
+        "nid_score": 0.9799798358058476
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000094.pdf": {
+      "layout": {
+        "nid_score": 0.9824797843665768
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000095.pdf": {
+      "layout": {
+        "nid_score": 0.9904378459989934
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000096.pdf": {
+      "layout": {
+        "nid_score": 0.9859044635865309
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000097.pdf": {
+      "layout": {
+        "nid_score": 0.9656739020696619
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000098.pdf": {
+      "layout": {
+        "nid_score": 0.9834289356277884
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000099.pdf": {
+      "layout": {
+        "nid_score": 0.9909638554216867
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000100.pdf": {
+      "layout": {
+        "nid_score": 0.9947009841029523
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000101.pdf": {
+      "layout": {
+        "nid_score": 0.9878810135879544
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000102.pdf": {
+      "layout": {
+        "nid_score": 0.9908189496878443
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000103.pdf": {
+      "layout": {
+        "nid_score": 0.9795385285154549
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000104.pdf": {
+      "layout": {
+        "nid_score": 0.985781990521327
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000105.pdf": {
+      "layout": {
+        "nid_score": 0.9908749329039184
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000106.pdf": {
+      "layout": {
+        "nid_score": 0.9923664122137404
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000107.pdf": {
+      "layout": {
+        "nid_score": 0.7272727272727273
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000108.pdf": {
+      "layout": {
+        "nid_score": 0.9247910863509748
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000109.pdf": {
+      "layout": {
+        "nid_score": 0.8951730862993662
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000110.pdf": {
+      "layout": {
+        "nid_score": 0.9795249795249795
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000111.pdf": {
+      "layout": {
+        "nid_score": 0.9577464788732395
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000112.pdf": {
+      "layout": {
+        "nid_score": 0.9905259719046063
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000113.pdf": {
+      "layout": {
+        "nid_score": 0.9636666666666668
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000114.pdf": {
+      "layout": {
+        "nid_score": 0.9886208466090123
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000115.pdf": {
+      "layout": {
+        "nid_score": 0.8698140200286123
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000116.pdf": {
+      "layout": {
+        "nid_score": 0.6686884003032599
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000117.pdf": {
+      "layout": {
+        "nid_score": 0.9313669880884855
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000118.pdf": {
+      "layout": {
+        "nid_score": 0.9209566274827726
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000119.pdf": {
+      "layout": {
+        "nid_score": 0.8640202702702703
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000120.pdf": {
+      "layout": {
+        "nid_score": 0.5540349221330816
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000121.pdf": {
+      "layout": {
+        "nid_score": 0.719250677840769
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000122.pdf": {
+      "layout": {
+        "nid_score": 0.7684537684537684
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000123.pdf": {
+      "layout": {
+        "nid_score": 0.961730449251248
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000124.pdf": {
+      "layout": {
+        "nid_score": 0.9710982658959537
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000125.pdf": {
+      "layout": {
+        "nid_score": 0.9798387096774194
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000126.pdf": {
+      "layout": {
+        "nid_score": 0.9707673568818513
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000127.pdf": {
+      "layout": {
+        "nid_score": 0.8168850072780204
+      },
+      "table": {
+        "n_gt_tables": 3,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000128.pdf": {
+      "layout": {
+        "nid_score": 0.6661478599221791
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000129.pdf": {
+      "layout": {
+        "nid_score": 0.9125148986889154
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000130.pdf": {
+      "layout": {
+        "nid_score": 0.8650707290533188
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000131.pdf": {
+      "layout": {
+        "nid_score": 0.9920294297976702
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000132.pdf": {
+      "layout": {
+        "nid_score": 0.9192335677904439
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000133.pdf": {
+      "layout": {
+        "nid_score": 0.9429063037697482
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000134.pdf": {
+      "layout": {
+        "nid_score": 0.99125
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000135.pdf": {
+      "layout": {
+        "nid_score": 0.9638994240764153
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000136.pdf": {
+      "layout": {
+        "nid_score": 0.9780534351145039
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000137.pdf": {
+      "layout": {
+        "nid_score": 0.9888507718696399
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000138.pdf": {
+      "layout": {
+        "nid_score": 0.9864720541117835
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000139.pdf": {
+      "layout": {
+        "nid_score": 0.993725966403562
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000140.pdf": {
+      "layout": {
+        "nid_score": 0.8643266959163011
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000141.pdf": {
+      "layout": {
+        "nid_score": 0.5667377398720682
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000142.pdf": {
+      "layout": {
+        "nid_score": 0.8530278232405892
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000143.pdf": {
+      "layout": {
+        "nid_score": 0.8517708788806295
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000144.pdf": {
+      "layout": {
+        "nid_score": 0.7781227609266779
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000145.pdf": {
+      "layout": {
+        "nid_score": 0.8140127388535032
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000146.pdf": {
+      "layout": {
+        "nid_score": 0.8288795124238162
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000147.pdf": {
+      "layout": {
+        "nid_score": 0.3433444568038561
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000148.pdf": {
+      "layout": {
+        "nid_score": 0.8313199105145413
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000149.pdf": {
+      "layout": {
+        "nid_score": 0.6217712177121771
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000150.pdf": {
+      "layout": {
+        "nid_score": 0.39226519337016574
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000151.pdf": {
+      "layout": {
+        "nid_score": 0.9798515376458112
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000152.pdf": {
+      "layout": {
+        "nid_score": 0.9931527240250074
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000153.pdf": {
+      "layout": {
+        "nid_score": 0.980844793713163
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000154.pdf": {
+      "layout": {
+        "nid_score": 0.9700199866755497
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000155.pdf": {
+      "layout": {
+        "nid_score": 0.8925081433224755
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000156.pdf": {
+      "layout": {
+        "nid_score": 0.7145529367751591
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000157.pdf": {
+      "layout": {
+        "nid_score": 0.7208611729769858
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000158.pdf": {
+      "layout": {
+        "nid_score": 0.965055050263284
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000159.pdf": {
+      "layout": {
+        "nid_score": 0.9537537537537537
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000160.pdf": {
+      "layout": {
+        "nid_score": 0.9811557788944724
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000161.pdf": {
+      "layout": {
+        "nid_score": 0.9825129533678756
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000162.pdf": {
+      "layout": {
+        "nid_score": 0.9785254115962778
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000163.pdf": {
+      "layout": {
+        "nid_score": 0.8882747729964469
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000164.pdf": {
+      "layout": {
+        "nid_score": 0.9883567662565905
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000165.pdf": {
+      "layout": {
+        "nid_score": 0.8513585508790623
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000166.pdf": {
+      "layout": {
+        "nid_score": 0.8852664576802508
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000167.pdf": {
+      "layout": {
+        "nid_score": 0.9784842646114322
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000168.pdf": {
+      "layout": {
+        "nid_score": 0.9213675213675213
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000169.pdf": {
+      "layout": {
+        "nid_score": 0.9485739950595105
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000170.pdf": {
+      "layout": {
+        "nid_score": 0.7613563659628919
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000171.pdf": {
+      "layout": {
+        "nid_score": 0.9518413597733713
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000172.pdf": {
+      "layout": {
+        "nid_score": 0.9698778833107191
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000173.pdf": {
+      "layout": {
+        "nid_score": 0.9828693790149893
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000174.pdf": {
+      "layout": {
+        "nid_score": 0.9858156028368793
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000175.pdf": {
+      "layout": {
+        "nid_score": 0.9895022011513714
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000176.pdf": {
+      "layout": {
+        "nid_score": 0.9877847474413997
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000177.pdf": {
+      "layout": {
+        "nid_score": 0.9026935209900508
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000178.pdf": {
+      "layout": {
+        "nid_score": 0.8598739952205083
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000179.pdf": {
+      "layout": {
+        "nid_score": 0.9785407725321889
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000180.pdf": {
+      "layout": {
+        "nid_score": 0.8862533692722372
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000181.pdf": {
+      "layout": {
+        "nid_score": 0.8930540242557883
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000182.pdf": {
+      "layout": {
+        "nid_score": 0.16929698708751795
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000183.pdf": {
+      "layout": {
+        "nid_score": 0.5778661365142479
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000184.pdf": {
+      "layout": {
+        "nid_score": 0.5959692898272553
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000185.pdf": {
+      "layout": {
+        "nid_score": 0.6222378112942827
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000186.pdf": {
+      "layout": {
+        "nid_score": 0.5704852138960665
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000187.pdf": {
+      "layout": {
+        "nid_score": 0.6133899104196134
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000188.pdf": {
+      "layout": {
+        "nid_score": 0.5522194748616508
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000189.pdf": {
+      "layout": {
+        "nid_score": 0.5896664158515175
+      },
+      "table": {
+        "n_gt_tables": 3,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000190.pdf": {
+      "layout": {
+        "nid_score": 0.559069429298437
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000191.pdf": {
+      "layout": {
+        "nid_score": 0.5403011514614704
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000192.pdf": {
+      "layout": {
+        "nid_score": 0.5451954397394136
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000193.pdf": {
+      "layout": {
+        "nid_score": 0.5396923076923077
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000194.pdf": {
+      "layout": {
+        "nid_score": 0.6743425728500355
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000195.pdf": {
+      "layout": {
+        "nid_score": 0.5582618639222413
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000196.pdf": {
+      "layout": {
+        "nid_score": 0.5489894551845342
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000197.pdf": {
+      "layout": {
+        "nid_score": 0.8711144806671721
+      },
+      "table": {
+        "n_gt_tables": 2,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000198.pdf": {
+      "layout": {
+        "nid_score": 0.8978328173374613
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000199.pdf": {
+      "layout": {
+        "nid_score": 0.614373356704645
+      },
+      "table": {
+        "n_gt_tables": 0,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    },
+    "01030000000200.pdf": {
+      "layout": {
+        "nid_score": 0.05480277024992475
+      },
+      "table": {
+        "n_gt_tables": 1,
+        "n_pred_tables": 0,
+        "n_matched_tables": 0,
+        "matched_tables": []
+      }
+    }
+  },
+  "layout": {
+    "nid_score": 0.8135555710149012,
+    "ignore_classes": [
+      "figure",
+      "table",
+      "chart"
+    ],
+    "filter_by_gt_area": false
+  },
+  "table": {
+    "table_f1_score": 0.0,
+    "teds_score": 0.0,
+    "teds_s_score": 0.0,
+    "min_match_score": 0.1
+  },
+  "speed": {
+    "avg_latency_sec": 0.0,
+    "sequential_throughput_per_minute": 0.0,
+    "total_images": 200,
+    "sum_of_latencies_sec": 0.0
+  }
+}
