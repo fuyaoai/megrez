@@ -66,6 +66,26 @@ megrez extract document.pdf --md out.md --page-anchors
 
 Output is markdown plus an optional JSON evidence file (`--json`) with per-block geometry.
 
+## Integrate
+
+Three surfaces, documented in [docs/INTERFACE.md](docs/INTERFACE.md):
+
+| Surface | Use when |
+|---|---|
+| CLI, markdown on stdout | a product embeds it (`megrez extract a.pdf --to md`) |
+| `megrez/1` JSON evidence | you need to cite a passage or audit a routing decision |
+| Go packages | internal today; say so in an issue if you need them public |
+
+```sh
+megrez extract a.pdf --to md                    # markdown to stdout
+megrez extract a.pdf --json ev.json --to md     # evidence + markdown
+megrez probe a.pdf                              # page signals, decide before extracting
+```
+
+Every block carries `id` (`p7-b3`), `bbox`, `confidence` and `engine`, plus a
+`page.route.reasons` string explaining why that page was extracted or OCR'd.
+Exit codes: 0 ok, 1 unreadable file, 2 bad flags.
+
 ## Models (optional)
 
 The model backend needs Python with `paddlex` and `pypdfium2`. See [docs/MODELS.md](docs/MODELS.md) for the download script, sizes, and licences. Without it, `--tables-model=off` (the default) uses the rule engine only.

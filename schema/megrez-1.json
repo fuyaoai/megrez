@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fuyaoai/megrez/schema/megrez-1.json",
+  "title": "megrez/1",
+  "description": "Evidence output of `megrez extract --json`. Every block carries geometry, a confidence and the engine that produced it, so a consumer can cite a passage and audit where it came from.",
+  "type": "object",
+  "required": ["megrez", "source", "pages"],
+  "properties": {
+    "megrez": {
+      "type": "object",
+      "required": ["version", "schema"],
+      "properties": {
+        "version": { "type": "string", "description": "megrez release that produced this file" },
+        "schema": { "const": "megrez/1" },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "pdf_type": { "type": "string", "enum": ["text", "scanned", "mixed"] },
+        "engines": {
+          "type": "object",
+          "description": "engine name → page count that used it",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["path", "name", "bytes", "pages", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "name": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "pages": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page", "width", "height", "route", "blocks"],
+        "properties": {
+          "page": { "type": "integer", "minimum": 1, "description": "1-based page number" },
+          "width": { "type": "number", "exclusiveMinimum": 0, "description": "PDF points, after /Rotate is applied" },
+          "height": { "type": "number", "exclusiveMinimum": 0 },
+          "rotate": { "type": "integer", "enum": [0, 90, 180, 270] },
+          "route": {
+            "type": "object",
+            "description": "why this page was handled the way it was",
+            "required": ["decision", "confidence"],
+            "properties": {
+              "decision": { "type": "string", "enum": ["extract", "ocr_system", "enhance"] },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "reasons": { "type": "array", "items": { "type": "string" } },
+              "engine": { "type": "string" }
+            }
+          },
+          "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } },
+          "signals": {
+            "type": "object",
+            "description": "raw measurements the router used; kept so a decision can be re-checked offline",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "block": {
+      "type": "object",
+      "required": ["id", "type", "bbox", "text", "confidence", "engine"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^p[0-9]+-b[0-9]+$",
+          "description": "stable citation handle: page-block. Use it to point a reader at the exact region."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["paragraph", "heading", "list", "table", "caption", "header", "footer", "page_number", "other"]
+        },
+        "bbox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number" },
+          "description": "[x, y, width, height] in PDF points, origin bottom-left"
+        },
+        "text": { "type": "string" },
+        "level": { "type": "integer", "minimum": 0, "maximum": 6, "description": "heading level, 0 when not a heading" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "engine": {
+          "type": "string",
+          "description": "pdf:text-layer | ocr:vision | ocr:winrt | model:slanet | rules-table-fallback | model:vision"
+        },
+        "lines": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -55,6 +55,7 @@ type Document struct {
 type extractOpts struct {
 	mdPath   string
 	jsonPath string
+	to       string // stdout format when no output path is given: "json" (default) or "md"
 	ocrMode  string // auto | off | force
 	enhMode  string // off | auto | force
 	lang     string
@@ -417,25 +418,37 @@ func runExtract(path string, opt extractOpts) error {
 		Pages: pages,
 	}
 
-	if opt.jsonPath != "" {
+	md := emit.MarkdownWithAnchors(pages, opt.pageAnchors)
+
+	// Output contract (see docs/INTERFACE.md): exactly one of the three sinks
+	// produces the primary result. stdout stays clean so a caller can pipe it.
+	switch {
+	case opt.jsonPath != "":
 		if err := writeJSON(opt.jsonPath, out); err != nil {
 			return err
 		}
-	} else if opt.mdPath == "" {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(out); err != nil {
-			return err
-		}
-	}
-	if opt.mdPath != "" {
-		md := emit.MarkdownWithAnchors(pages, opt.pageAnchors)
+	case opt.mdPath != "":
 		if err := os.WriteFile(opt.mdPath, []byte(md), 0o644); err != nil {
 			return err
 		}
 		if opt.verbose {
 			fmt.Fprintf(os.Stderr, "megrez: wrote %s (%d chars)\n", opt.mdPath, len(md))
 		}
+	default:
+		if opt.to == "md" {
+			_, err := os.Stdout.WriteString(md)
+			return err
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(out); err != nil {
+			return err
+		}
+	}
+	if opt.mdPath == "" && opt.jsonPath != "" && opt.to == "md" {
+		// --json + --to md: write the evidence file, print markdown
+		_, err := os.Stdout.WriteString(md)
+		return err
 	}
 	return nil
 }
