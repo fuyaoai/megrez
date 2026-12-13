@@ -3,6 +3,7 @@
 package pdfdoc
 
 import (
+	"strings"
 	"bytes"
 	"context"
 	"fmt"
@@ -28,6 +29,7 @@ type Page struct {
 	Rotate  int      // /Rotate value normalized to 0/90/180/270
 	Fonts   []Font   // fonts declared in page resources
 	Content []byte   // decoded content stream
+	XObjects map[string]XObject // Form XObjects declared in page resources
 }
 
 // Font is a font resource.
@@ -106,9 +108,17 @@ func (d *Doc) LoadPage(n int) (*Page, error) {
 		sort.Slice(p.Fonts, func(i, j int) bool { return p.Fonts[i].Name < p.Fonts[j].Name })
 	}
 
-	// decoded page content
+	p.XObjects = d.loadXObjects(res, 0)
+
+	// decoded page content. A page with no /Contents is legal (a blank page or
+	// one drawn only from an annotation), and pdfcpu reports it as an error:
+	// treat it as empty instead of failing the whole document.
 	bb, err := d.ctx.XRefTable.PageContent(dict, n)
 	if err != nil {
+		if strings.Contains(err.Error(), "page without content") {
+			p.Content = nil
+			return p, nil
+		}
 		return nil, fmt.Errorf("page %d content: %w", n, err)
 	}
 	p.Content = bb

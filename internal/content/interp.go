@@ -81,7 +81,7 @@ func Interpret(stream []byte, page *pdfdoc.Page) *Page {
 	for i := range page.Fonts {
 		fonts[page.Fonts[i].Name] = &page.Fonts[i]
 	}
-	st := &interp{lex: NewLexer(stream), out: p, fonts: fonts}
+	st := &interp{lex: NewLexer(stream), out: p, fonts: fonts, page: page}
 	st.st.gstate = gstate{ctm: Identity, lineWidth: 1, size: 12, hscale: 1}
 	st.st.tm = Identity
 	st.st.tlm = Identity
@@ -89,10 +89,23 @@ func Interpret(stream []byte, page *pdfdoc.Page) *Page {
 	return p
 }
 
+const maxXObjectDepth = 8
+
+type glyphKey struct {
+	x, y int // quarter-point grid
+	s    string
+}
+
 type interp struct {
 	lex   *Lexer
 	out   *Page
 	fonts map[string]*pdfdoc.Font
+	page  *pdfdoc.Page
+	depth int
+	// visiting guards against self-referencing Form XObjects: a form that
+	// draws itself would otherwise multiply the text exponentially.
+	visiting map[string]bool
+	seen     map[glyphKey]struct{}
 	penState
 	st    struct {
 		gstate
@@ -100,7 +113,6 @@ type interp struct {
 	}
 	stack   []gstate
 	operand []Token
-	depth   int
 }
 
 func (it *interp) run() {
@@ -385,18 +397,19 @@ func (it *interp) emitGlyph(f *pdfdoc.Font, code uint32) {
 		it.out.Chars += len(g.S)
 	}
 	if !g.Invisible || len(g.S) > 0 {
-		// Producers emulate bold by drawing the same glyph twice at the same
-		// spot (fake bold), and some tools simply repeat text-showing operators.
-		// Two identical characters cannot legitimately occupy one position, so
-		// dropping the duplicate is safe — and without it Chinese documents come
-		// out doubled ("举举报报人人").
-		if n := len(it.out.Glyphs); n > 0 {
-			prev := it.out.Glyphs[n-1]
-			if prev.S == g.S && math.Abs(prev.X-g.X) < 0.6 && math.Abs(prev.Y-g.Y) < 0.6 {
-				it.st.tm = Matrix{1, 0, 0, 1, tx, 0}.Mul(it.st.tm)
-				return
-			}
+		// Two identical characters cannot legitimately occupy one position.
+		// Producers draw the same glyph twice to fake bold, and PDFs that wrap
+		// text in Form XObjects often repeat a paragraph in the page stream as
+		// well; both show up as exact position duplicates.
+		if it.seen == nil {
+			it.seen = make(map[glyphKey]struct{}, 1024)
 		}
+		k := glyphKey{int(math.Round(g.X * 4)), int(math.Round(g.Y * 4)), g.S}
+		if _, dup := it.seen[k]; dup {
+			it.st.tm = Matrix{1, 0, 0, 1, tx, 0}.Mul(it.st.tm)
+			return
+		}
+		it.seen[k] = struct{}{}
 		it.out.Glyphs = append(it.out.Glyphs, g)
 	}
 	it.st.tm = Matrix{1, 0, 0, 1, tx, 0}.Mul(it.st.tm)
@@ -445,9 +458,51 @@ func (it *interp) addRect(x, y, w, h float64) {
 }
 
 func (it *interp) doXObject() {
-	// We cannot resolve XObject resources through pdfdoc.Page here (no access to the
-	// object store), so image/XObject accounting happens in the probe layer which
-	// inspects the resource dictionary instead. Nothing to do.
+	var name string
+	for i := len(it.operand) - 1; i >= 0; i-- {
+		if t := it.operand[i]; t.Kind == KName {
+			name = string(t.Str)
+			break
+		}
+	}
+	if name == "" || it.page == nil {
+		return
+	}
+	xo, ok := it.page.XObjects[name]
+	if !ok {
+		return
+	}
+	if it.depth >= maxXObjectDepth || it.visiting[name] {
+		return
+	}
+	if it.visiting == nil {
+		it.visiting = map[string]bool{}
+	}
+	it.visiting[name] = true
+	// A Form XObject runs with its own resources and under its own matrix, but
+	// inherits the caller's graphics state.
+	saved := it.st
+	savedFonts := it.fonts
+	if len(xo.Fonts) > 0 {
+		fonts := make(map[string]*pdfdoc.Font, len(xo.Fonts))
+		for i := range xo.Fonts {
+			fonts[xo.Fonts[i].Name] = &xo.Fonts[i]
+		}
+		it.fonts = fonts
+	}
+	m := xo.Matrix
+	it.st.ctm = Matrix{m[0], m[1], m[2], m[3], m[4], m[5]}.Mul(it.st.ctm)
+	it.depth++
+	sub := &interp{lex: NewLexer(xo.Content), out: it.out, fonts: it.fonts, page: it.page,
+		depth: it.depth, visiting: it.visiting, seen: it.seen}
+	sub.st = it.st
+	sub.run()
+	// keep the counters the nested run produced
+	it.out.RawOps += 0
+	it.depth--
+	delete(it.visiting, name)
+	it.st = saved
+	it.fonts = savedFonts
 }
 
 // penState keeps path state between operators.

@@ -102,7 +102,7 @@ type Cell struct {
 // adjacent lines. A Chinese title often wraps onto a second line, and each line
 // arrives as its own block ("# 关于…包庇纵" / "# 容、致使…"); emitting two
 // headings invents structure the document does not have.
-func mergeHeadings(blocks []Block) []Block {
+func mergeHeadings(blocks []Block, pageWidth float64) []Block {
 	if len(blocks) < 2 {
 		return blocks
 	}
@@ -116,7 +116,11 @@ func mergeHeadings(blocks []Block) []Block {
 				// documents are often set with 1.5 line spacing, so allow a
 				// generous gap; a paragraph break would be much larger.
 				sameCol := math.Abs(prev.BBox[0]-b.BBox[0]) < 40
-				if sameCol && gap > -2 && gap < math.Max(prev.BBox[3], b.BBox[3])*1.2+6 {
+				// A wrapped title fills its line; a table-of-contents entry is a
+				// short line followed by another short line, and merging those
+				// invents "第一节第二节".
+				longLine := prev.BBox[2] > 0.45*pageWidth
+				if sameCol && longLine && gap > -2 && gap < math.Max(prev.BBox[3], b.BBox[3])*1.2+6 {
 					prev.Text = joinWrapped(prev.Text, b.Text)
 					prev.Lines += b.Lines
 					prev.BBox[3] = b.BBox[1] + b.BBox[3] - prev.BBox[1]
@@ -208,7 +212,7 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 			idx++
 		}
 	}
-	blocks = mergeHeadings(blocks)
+	blocks = mergeHeadings(blocks, p.Width)
 
 	var tables []Table
 	for _, t := range p.Tables {
