@@ -13,7 +13,7 @@ On [opendataloader-bench](https://github.com/opendataloader-project/opendataload
 | opendataloader [hybrid] | 0.907 | 0.934 | 0.928 | 0.821 | 0.463 | Apache-2.0 |
 | docling | 0.882 | 0.898 | 0.887 | 0.824 | 0.762 | MIT |
 | marker | 0.861 | 0.890 | 0.808 | 0.796 | 53.9 | GPL-3.0 |
-| **megrez (rules only)** | **0.676** | 0.830 | 0.154 | 0.433 | **0.009** | Apache-2.0 |
+| **megrez (rules only)** | **0.667** | 0.830 | 0.071 | 0.430 | **0.008** | Apache-2.0 |
 | **megrez (with models)** | **0.773** | 0.857 | 0.709 | 0.563 | **0.36** | Apache-2.0 |
 
 Per page, megrez with models is faster than every engine above it except `nutrient` (a commercial SDK at 0.008 s/page).
