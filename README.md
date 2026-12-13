@@ -2,6 +2,8 @@
 
 A PDF structure extraction kernel for desktop products — Go binary, optional local models, no Python/Java runtime required for the core.
 
+**It reads more than PDF.** `.docx`, `.xlsx`, `.pptx` are a zip of XML: the text, the heading levels and the table cells are exact and free. Rendering them to an image and running OCR would throw that away. Images (`.png`, `.jpg`, `.tif`) are wrapped into a one-page PDF and go through the OCR path.
+
 **Why another PDF parser?** Because the ones that score well are hard to ship: docling and marker need Python + PyTorch, opendataloader needs a JVM, nutrient is a commercial SDK, and marker/mineru/pymupdf4llm are GPL/AGPL (a closed-source product cannot link them). Megrez is a single Go binary with a rule engine that runs at 9 ms/page, plus optional local models (152 MB) that raise accuracy to a competitive level.
 
 ## Results
@@ -51,6 +53,12 @@ make build          # → bin/megrez
 ## Use
 
 ```sh
+# any supported format
+megrez extract contract.docx  --to md
+megrez extract ledger.xlsx    --to md
+megrez extract deck.pptx      --to md
+megrez extract scan.png       --to md   # image → OCR path
+
 # rules only: 9 ms/page
 megrez extract document.pdf --md out.md
 
@@ -85,6 +93,33 @@ megrez probe a.pdf                              # page signals, decide before ex
 Every block carries `id` (`p7-b3`), `bbox`, `confidence` and `engine`, plus a
 `page.route.reasons` string explaining why that page was extracted or OCR'd.
 Exit codes: 0 ok, 1 unreadable file, 2 bad flags.
+
+## Findings, not just text
+
+Every page carries structured findings: what looks wrong, how sure we are, and
+which layer could fix it.
+
+```json
+{"kind": "inconsistent", "severity": 0.79, "fixable": "L2",
+ "detail": "row 4 column 2 says 3500.00 but the 2 rows above sum to 3000.00"}
+```
+
+The one that matters most needs no model: **a totals row either equals the sum of
+the column above it or it does not**. A wrong digit in a financial statement is
+the failure mode that hurts most, and every OCR engine can produce it silently.
+
+| Kind | What it means | Fixable by |
+|---|---|---|
+| `inconsistent` | totals row ≠ sum of the column | review |
+| `table_quality` | table is mis-segmented (empty cells, shifted columns) | L2 model |
+| `unmapped_glyphs` | glyphs without a Unicode mapping | L1/L2 OCR |
+| `garbage` | text layer is unreadable | L2 |
+| `vertical_text` | vertical writing; horizontal OCR returns nothing | L2 |
+| `duplicate` | the same paragraph drawn twice | — |
+| `empty_page` | no text at all | L1 OCR |
+
+Findings are inputs to routing, not just a report: `--budget fast|balanced|thorough`
+sets how much escalation is allowed.
 
 ## Models (optional)
 

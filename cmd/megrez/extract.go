@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/fuyaoai/megrez/internal/audit"
 	"crypto/sha256"
 	"sync"
 	"encoding/hex"
@@ -251,6 +252,13 @@ func runExtract(path string, opt extractOpts) error {
 			fmt.Fprintf(os.Stderr, "ruby page %d: folded %d\n", ep.Number, n)
 		}
 		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
+		// structured findings: what looks wrong, how bad, which layer can fix it
+		if findings := audit.Page(layouts[i], &ep); len(findings) > 0 {
+			ep.Suspect = append(ep.Suspect, findings...)
+			if srt := topFixable(findings); srt != "" && opt.verbose {
+				fmt.Fprintf(os.Stderr, "audit page %d: %d findings, worst wants %s\n", ep.Number, len(findings), srt)
+			}
+		}
 		// Escalation: the rules run first (9ms/page). When their tables look
 		// wrong — half-empty cells, a dozen columns — the page is re-run with the
 		// table model. This is the "auto" mode: the caller says nothing.
@@ -675,4 +683,12 @@ func CloseSharedBackend() {
 	if slanetShared != nil {
 		slanetShared.Close()
 	}
+}
+
+// topFixable returns the layer the most severe finding asks for, for logging.
+func topFixable(findings []emit.Suspect) string {
+	if len(findings) == 0 {
+		return ""
+	}
+	return findings[0].Fixable
 }

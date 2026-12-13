@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/officedoc"
 	"github.com/fuyaoai/megrez/internal/pdfdoc"
 )
 
@@ -35,14 +36,51 @@ func main() {
 		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
 		pageAnchors := fs.Bool("page-anchors", false, "prefix every page with an <!-- page N --> comment")
 		to := fs.String("to", "json", "stdout format when no output path is given: json | md")
+		budget := fs.String("budget", "", "fast | balanced | thorough: preset for how much escalation is allowed")
 		outdir := fs.String("outdir", "", "batch mode: write <outdir>/<name>.md for every input")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
 		if fs.NArg() < 1 {
 			usage()
 		}
+		// --budget is a preset over the escalation knobs: one flag a product can
+		// expose without explaining models and layers to the caller.
+		switch *budget {
+		case "":
+		case "fast":
+			*tablesModel, *enh = "off", "off"
+		case "balanced":
+			if *tablesModel == "" {
+				*tablesModel = "auto"
+			}
+		case "thorough":
+			if *tablesModel == "" {
+				*tablesModel = "auto"
+			}
+			*enh = "force"
+		default:
+			fmt.Fprintf(os.Stderr, "megrez: unknown --budget %q (fast|balanced|thorough)\n", *budget)
+			os.Exit(2)
+		}
 		opts := extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
 			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder, pageAnchors: *pageAnchors, to: *to,
+		}
+		if len(fs.Args()) > 0 && isImage(fs.Args()[0]) && *outdir == "" {
+			pdf, cleanup, err := imageToPDF(fs.Args()[0])
+			if err != nil {
+				fail(err)
+			}
+			defer cleanup()
+			if err := runExtract(pdf, opts); err != nil {
+				fail(err)
+			}
+			return
+		}
+		if len(fs.Args()) > 0 && officedoc.Supported(fs.Args()[0]) && *outdir == "" {
+			if err := runOffice(fs.Args()[0], opts); err != nil {
+				fail(err)
+			}
+			return
 		}
 		if *outdir != "" {
 			// batch: one process, one model load, many documents
@@ -112,7 +150,7 @@ func main() {
 func reorderFlags(args []string) []string {
 	needsValue := map[string]bool{
 		"md": true, "json": true, "ocr": true, "enhance": true, "lang": true, "scale": true,
-		"outdir": true, "tables-model": true, "to": true,
+		"outdir": true, "tables-model": true, "to": true, "budget": true,
 	}
 	var flags, pos []string
 	for i := 0; i < len(args); i++ {

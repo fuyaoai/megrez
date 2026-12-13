@@ -46,6 +46,7 @@ pipe stays clean.
 | `--scale` | `3.0` | OCR render scale (higher = slower, better on small print) |
 | `--page-anchors` | off | prefix pages with `<!-- page N -->` in markdown |
 | `--enhance` | `auto` | send low-confidence pages to an OpenAI-compatible vision endpoint |
+| `--budget` | — | `fast` (rules only) · `balanced` (models where needed) · `thorough` (also the vision endpoint) |
 
 ¹ `auto` requires the optional model backend; without it megrez silently falls
 back to `off` and says so on stderr. **A caller that must not depend on Python
@@ -147,5 +148,7 @@ single `--outdir` job.
 | Windows rendering for the OCR path | not implemented (`rendering is not implemented on windows yet`) |
 | Vertical writing (竖排) | OCR returns nothing — macOS Vision limitation |
 | Scanned tables | cells stay empty (no text layer to place them) |
-| DOCX/XLSX/PPTX/audio | out of scope; megrez is PDF-only |
+| DOCX/XLSX/PPTX | supported since 0.3: read from the zip XML, not OCR |
+| Images (png/jpg/tif) | wrapped into a one-page PDF, then the OCR path |
+| Audio | out of scope |
 | Long-running server mode | not implemented; each call re-loads the model |

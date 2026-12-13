@@ -69,12 +69,24 @@ type Signals struct {
 	InvisiblePct float64 `json:"invisible_pct"`
 }
 
-// Suspect is a verification finding.
+// Suspect is a structured finding: what looks wrong, how sure we are, where it
+// is, and which layer could fix it. The routing decides what to do from this —
+// a bare string would force every consumer to re-parse prose.
 type Suspect struct {
+	// Kind is a stable identifier so a product can filter or style by type.
+	// missing_text | unmapped_glyphs | garbage | embedded_ocr_layer |
+	// table_quality | reading_order | duplicate | vertical_text |
+	// low_confidence | inconsistent | empty_page
+	Kind       string     `json:"kind"`
+	Severity   float64    `json:"severity"` // 0..1, how likely this is a real defect
 	BBox       [4]float64 `json:"bbox,omitempty"`
 	Reason     string     `json:"reason"`
 	Detail     string     `json:"detail"`
-	Suggestion string     `json:"suggestion"` // reocr | enhance | review
+	Suggestion string     `json:"suggestion"` // reocr | enhance | review | agent
+	// Fixable names the cheapest layer that could resolve this:
+	// L1 system OCR, L2 OCR model, L3 agent/vision LLM, none = not recoverable.
+	Fixable    string `json:"fixable"`
+	Unresolved bool   `json:"unresolved,omitempty"`
 }
 
 // Table is the emitted table.
