@@ -51,7 +51,12 @@ func Supported(path string) bool {
 func Parse(path string) (*Document, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".docx", ".docm":
-		return ParseDocx(path)
+		d, err := ParseDocx(path)
+		if err != nil {
+			return nil, err
+		}
+		ApplyTextHeadings(d)
+		return d, nil
 	case ".xlsx", ".xlsm":
 		return ParseXlsx(path)
 	case ".pptx", ".pptm":

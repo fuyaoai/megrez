@@ -266,6 +266,12 @@ func (p *pptxPackage) appendSlide(doc *Document, part string, slideNo int) {
 		if i == titleIdx {
 			continue // already emitted as the page heading
 		}
+		// Slide number, header, footer and date are page chrome the viewer
+		// draws, not content. Emitting them puts "3" and "机密 · 内部资料" into
+		// the middle of the text on every single slide.
+		if isChromePlaceholder(sh.PhType) {
+			continue
+		}
 		switch sh.Kind {
 		case "sp":
 			for _, para := range sh.Paras {
@@ -678,4 +684,14 @@ type xTc struct {
 	TxBody   struct {
 		Paras []xPara `xml:"p"`
 	} `xml:"txBody"`
+}
+
+// isChromePlaceholder reports the placeholders that carry furniture rather than
+// content. The notes path already skipped these; the slide path must agree.
+func isChromePlaceholder(phType string) bool {
+	switch strings.ToLower(phType) {
+	case "sldnum", "hdr", "ftr", "dt":
+		return true
+	}
+	return false
 }

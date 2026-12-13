@@ -508,6 +508,12 @@ func collectInline(p *docxParser, n *docxNode, st *paraState) {
 			c.is("sdt"), c.is("sdtContent"), c.is("customXml"), c.is("bdo"), c.is("dir"),
 			c.is("moveTo"):
 			collectInline(p, c, st)
+		// Modern Word wraps shapes, text boxes and floating pictures in
+		// mc:AlternateContent, whose first Choice branch is the real drawing and
+		// whose Fallback duplicates it for old readers. Reading only w:drawing
+		// silently drops every shape a current Word writes.
+		case c.is("AlternateContent"):
+			collectAlternate(p, c, st)
 		case c.is("del"), c.is("moveFrom"):
 			// intentionally dropped
 		case c.is("oMath"), c.is("oMathPara"):
@@ -536,6 +542,24 @@ func parseParaProps(pPr *docxNode, st *paraState) {
 	}
 }
 
+// collectAlternate takes the first mc:Choice branch and ignores mc:Fallback —
+// both describe the same object, so honouring them both would emit the picture
+// twice.
+func collectAlternate(p *docxParser, n *docxNode, st *paraState) {
+	for _, c := range n.children {
+		if c.is("Choice") {
+			collectInline(p, c, st)
+			return
+		}
+	}
+	for _, c := range n.children {
+		if c.is("Fallback") {
+			collectInline(p, c, st)
+			return
+		}
+	}
+}
+
 func collectRun(r *docxNode, st *paraState) {
 	for _, c := range r.children {
 		switch {
@@ -551,6 +575,12 @@ func collectRun(r *docxNode, st *paraState) {
 			st.drawings = append(st.drawings, c)
 		case c.is("delText"), c.is("instrText"), c.is("fldChar"), c.is("softHyphen"):
 			// field codes and deleted text are not body text
+		case c.is("AlternateContent"):
+			collectAlternate(nil, c, st)
+		case c.is("txbxContent"):
+			// A text box holds real prose (covers, sidebars, stamps). Losing it
+			// silently is worse than appending it inline.
+			collectTextbox(c, st)
 		}
 	}
 }
@@ -786,4 +816,22 @@ func (t *docxTable) html() string {
 	}
 	b.WriteString("</table>")
 	return b.String()
+}
+
+// collectTextbox appends the text inside a w:txbxContent to the current
+// paragraph. A proper implementation would emit it as its own block, but a text
+// box is anchored to this paragraph anyway, and dropping the characters is the
+// failure this exists to prevent.
+func collectTextbox(n *docxNode, st *paraState) {
+	for _, p := range n.children {
+		if !p.is("p") {
+			continue
+		}
+		if st.text.Len() > 0 {
+			st.text.WriteByte('\n')
+		}
+		sub := &paraState{styleID: st.styleID}
+		collectInline(nil, p, sub)
+		st.text.WriteString(strings.TrimSpace(sub.text.String()))
+	}
 }

@@ -134,7 +134,7 @@ func TestParseXlsxTwoSheets(t *testing.T) {
 		t.Fatalf("table blocks = %d, want 2", len(tbl))
 	}
 	first := tbl[0]
-	if got, want := first.Text, "客户姓名\n张三\t42\n李四\t3.50"; got != want {
+	if got, want := first.Text, "客户姓名\t\n张三\t42\n李四\t3.50"; got != want {
 		t.Errorf("sheet1 text = %q, want %q", got, want)
 	}
 	if !strings.Contains(first.HTML, `<td colspan="2">客户姓名</td>`) {
@@ -183,10 +183,12 @@ func TestParseXlsxCellTypes(t *testing.T) {
 	}
 	// Row 2 is absent from the XML but sits between filled rows: it must stay,
 	// otherwise everything below it silently moves up a row.
-	if got, want := tbl[0].Text, "TRUE\tFALSE\t=SUM(A2:B2)\t#DIV/0!\n\n结果\t张三\t99"; got != want {
+	// Every row carries all four columns (trailing tabs included) so a consumer
+	// splitting on "\t" gets a stable column index.
+	if got, want := tbl[0].Text, "TRUE\tFALSE\t=SUM(A2:B2)\t#DIV/0!\n\t\t\t\n结果\t张三\t99\t"; got != want {
 		t.Errorf("text = %q, want %q", got, want)
 	}
-	if !strings.Contains(tbl[0].Text, "\n\n") {
+	if !strings.Contains(tbl[0].Text, "\n\t\t\t\n") {
 		t.Errorf("middle empty row was collapsed: %q", tbl[0].Text)
 	}
 	// A formula with a cached value uses the value, not the formula text.

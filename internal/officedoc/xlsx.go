@@ -311,11 +311,22 @@ func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []
 	// otherwise allocate the whole grid.
 	cells := map[int]map[int]string{}
 	var minRow, minCol, maxRow, maxCol int
+	var grow func(row, col int)
 	setCell := func(row, col int, v string) {
 		if cells[row] == nil {
 			cells[row] = map[int]string{}
 		}
 		cells[row][col] = v
+		// Only cells that actually carry something define the table's extent.
+		// Excel writes a <c> element for every styled cell, so a column that was
+		// formatted and then emptied would otherwise stretch the table to
+		// hundreds of blank rows.
+		if strings.TrimSpace(v) == "" {
+			return
+		}
+		grow(row, col)
+	}
+	grow = func(row, col int) {
 		if minRow == 0 || row < minRow {
 			minRow = row
 		}
@@ -444,6 +455,15 @@ func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []
 		if r1 == r2 && c1 == c2 {
 			continue
 		}
+		// A merge rectangle is attacker-controlled (one attribute can claim the
+		// whole grid), so clamp it to the table window before expanding: an
+		// unclamped A1:XFD1048576 would iterate 16 billion cells.
+		if r2 > r1+maxXlsxRows-1 {
+			r2 = r1 + maxXlsxRows - 1
+		}
+		if c2 > c1+maxXlsxCols-1 {
+			c2 = c1 + maxXlsxCols - 1
+		}
 		// The anchor must exist even when it holds no text: an empty merged
 		// header still occupies its columns, and dropping it shifts every
 		// following cell one column to the left.
@@ -452,12 +472,8 @@ func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []
 			spans[r1] = map[int]xlsxSpan{}
 		}
 		spans[r1][c1] = xlsxSpan{cols: c2 - c1 + 1, rows: r2 - r1 + 1}
-		if r2 > maxRow {
-			maxRow = r2
-		}
-		if c2 > maxCol {
-			maxCol = c2
-		}
+		grow(r1, c1)
+		grow(r2, c2)
 		for r := r1; r <= r2; r++ {
 			for c := c1; c <= c2; c++ {
 				if r == r1 && c == c1 {
@@ -531,7 +547,9 @@ func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []
 			markup.WriteString("</td>")
 		}
 		markup.WriteString("</tr>\n")
-		text.WriteString(strings.TrimRight(strings.Join(rowText, "\t"), "\t "))
+		// Keep the trailing tabs: a consumer that splits on "\t" needs every row
+		// to have the same column count, or a rowspan makes columns shift left.
+		text.WriteString(strings.Join(rowText, "\t"))
 		text.WriteString("\n")
 	}
 	markup.WriteString("</table>")

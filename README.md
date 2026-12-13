@@ -2,6 +2,8 @@
 
 A PDF structure extraction kernel for desktop products — Go binary, optional local models, no Python/Java runtime required for the core.
 
+**Chinese official documents have no heading styles.** A statute like 民法典 is 2,400 flat "Normal" paragraphs; the hierarchy lives in the text (第一编 / 第二章 / 第三节). megrez recovers it from the numbering convention, so a lawyer gets a navigable outline instead of a wall of text — 256 headings from the Civil Code, zero manual markup.
+
 **It reads more than PDF.** `.docx`, `.xlsx`, `.pptx` are a zip of XML: the text, the heading levels and the table cells are exact and free. Rendering them to an image and running OCR would throw that away. Images (`.png`, `.jpg`, `.tif`) are wrapped into a one-page PDF and go through the OCR path.
 
 **Why another PDF parser?** Because the ones that score well are hard to ship: docling and marker need Python + PyTorch, opendataloader needs a JVM, nutrient is a commercial SDK, and marker/mineru/pymupdf4llm are GPL/AGPL (a closed-source product cannot link them). Megrez is a single Go binary with a rule engine that runs at 9 ms/page, plus optional local models (152 MB) that raise accuracy to a competitive level.
