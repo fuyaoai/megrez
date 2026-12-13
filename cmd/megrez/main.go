@@ -27,7 +27,7 @@ func main() {
 		js := fs.String("json", "", "write evidence JSON to this path")
 		ocrMode := fs.String("ocr", "auto", "auto | off | force")
 		enh := fs.String("enhance", "auto", "auto | off | force")
-		lang := fs.String("lang", "zh-Hans,en-US", "OCR languages")
+		lang := fs.String("lang", "zh-Hans,zh-Hant,en-US", "OCR languages")
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
 		tablesModel := fs.String("tables-model", "off", "off | auto | slanet | slanet-always | pp")
@@ -140,7 +140,7 @@ func usage() {
 usage:
   megrez extract <file.pdf> [--md out.md] [--json out.json]
                           [--ocr auto|off|force] [--enhance auto|off|force]
-                          [--lang zh-Hans,en-US] [--scale 3.0]
+                          [--lang zh-Hans,zh-Hant,en-US] [--scale 3.0]
   megrez probe   <file.pdf>     page-level signals as JSON
   megrez text    <file.pdf>     raw text layer (debug)
   megrez version

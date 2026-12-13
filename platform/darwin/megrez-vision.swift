@@ -81,7 +81,7 @@ guard args.count >= 3 else {
 let pdfPath = args[1]
 let pageList = args[2].split(separator: ",").compactMap { Int($0) }
 let scale = args.count > 3 ? (Double(args[3]) ?? 3.0) : 3.0
-let langs = args.count > 4 ? args[4].split(separator: ",").map(String.init) : ["zh-Hans", "en-US"]
+let langs = args.count > 4 ? args[4].split(separator: ",").map(String.init) : ["zh-Hans", "zh-Hant", "en-US"]
 
 guard let pdf = PDFDocument(url: URL(fileURLWithPath: pdfPath)) else {
     emit(DocOut(pages: [], error: "cannot open pdf"))
