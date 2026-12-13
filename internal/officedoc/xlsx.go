@@ -104,6 +104,22 @@ func ParseXlsx(name string) (*Document, error) {
 		return doc, nil
 	}
 
+	// Number formats live in styles.xml; without them every date cell renders as
+	// an integer. Absent or unparsable styles only costs date fidelity.
+	stylePath := ""
+	for _, r := range rels.Rels {
+		if strings.HasSuffix(strings.ToLower(r.Type), "/styles") {
+			stylePath = resolveXlsxTarget(baseDir, r.Target)
+		}
+	}
+	if stylePath == "" {
+		stylePath = path.Join(baseDir, "styles.xml")
+	}
+	var dateFormats xlsxDateFormat
+	if data, err := readPart(parts, stylePath); err == nil {
+		dateFormats = parseXlsxStyles(data)
+	}
+
 	for _, sh := range wb.Sheets {
 		sheetName := strings.TrimSpace(sh.Name)
 		if sheetName == "" {
@@ -126,7 +142,7 @@ func ParseXlsx(name string) (*Document, error) {
 			warnf("工作表 %q 的 XML 解析失败，已跳过: %v", sheetName, err)
 			continue
 		}
-		emitXlsxSheet(doc, sheetName, &ws, shared, haveShared)
+		emitXlsxSheet(doc, sheetName, &ws, shared, haveShared, dateFormats)
 	}
 	if len(wb.Sheets) == 0 {
 		warnf("workbook 中没有任何工作表")
@@ -273,6 +289,7 @@ type xlsxRow struct {
 
 type xlsxCell struct {
 	R  string       `xml:"r,attr"`
+	S  int          `xml:"s,attr"`
 	T  string       `xml:"t,attr"`
 	V  string       `xml:"v"`
 	IS *xlsxText    `xml:"is"`
@@ -295,7 +312,7 @@ type xlsxSpan struct {
 }
 
 // emitXlsxSheet turns one worksheet into a heading block plus a table block.
-func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []string, haveShared bool) {
+func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []string, haveShared bool, dates xlsxDateFormat) {
 	warnf := func(format string, args ...any) {
 		doc.Warnings = append(doc.Warnings,
 			fmt.Sprintf("xlsx: sheet %q: ", sheetName)+fmt.Sprintf(format, args...))
@@ -397,6 +414,15 @@ func emitXlsxSheet(doc *Document, sheetName string, ws *xlsxWorksheet, shared []
 			return raw
 		case "str", "d":
 			return raw
+		}
+		// A styled numeric cell may be a date; the serial alone is meaningless to
+		// a reader. Only an explicit date format converts — a count stays a count.
+		if c.S >= 0 && c.S < len(dates) && dates[c.S] != "" {
+			if f, err := strconv.ParseFloat(strings.TrimSpace(raw), 64); err == nil {
+				if out, ok := formatXlsxDate(f, dates[c.S]); ok {
+					return out
+				}
+			}
 		}
 		// No t attribute means a number. The cached <v> is already the decimal
 		// text Excel shows; converting through float would lose digits and could
