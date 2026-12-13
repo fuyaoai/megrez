@@ -30,7 +30,7 @@ func main() {
 		lang := fs.String("lang", "zh-Hans,en-US", "OCR languages")
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
-		tablesModel := fs.String("tables-model", "off", "off | pp (PP-Structure SLANet_plus via local python)")
+		tablesModel := fs.String("tables-model", "off", "off | auto | slanet | slanet-always | pp")
 		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
 		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
 		outdir := fs.String("outdir", "", "batch mode: write <outdir>/<name>.md for every input")

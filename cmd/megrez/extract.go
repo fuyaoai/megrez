@@ -261,7 +261,27 @@ func runExtract(path string, opt extractOpts) error {
 			fmt.Fprintf(os.Stderr, "ruby page %d: folded %d\n", ep.Number, n)
 		}
 		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
-		if slanetClient != nil && (opt.tablesModel == "slanet-always" || wantsModelTable(layouts[i], blocks)) {
+		// Escalation: the rules run first (9ms/page). When their tables look
+		// wrong — half-empty cells, a dozen columns — the page is re-run with the
+		// table model. This is the "auto" mode: the caller says nothing.
+		needModel := false
+		switch opt.tablesModel {
+		case "slanet-always", "auto":
+			// every page: the layout model also supplies the title hierarchy,
+			// which the rules cannot recover (MHS 0.44 → 0.57)
+			needModel = true
+		case "fast":
+			// rules first, escalate only when they look wrong. Half the cost,
+			// but pages without the model fall back to rule-based titles.
+			// escalate when the rules found any table at all (the model does
+			// better on every real table), when their output looks wrong, or
+			// when there is no text layer to work from
+			needModel = len(layouts[i].Tables) > 0 || wantsModelTable(layouts[i], blocks) ||
+				weakTables(layouts[i]) || noTextLayer(layouts[i])
+		default:
+			needModel = wantsModelTable(layouts[i], blocks)
+		}
+		if slanetClient != nil && needModel {
 			t0 := time.Now()
 			// L is the accurate layout model; M is the light fallback. Ask L first
 			// when the page looks tabular (L finds tables M misses), otherwise M.
@@ -560,6 +580,26 @@ func blockTextInCells(txt string, tables []emit.Table) bool {
 	return false
 }
 
+// weakTables reports whether any rule-extracted table on the page scored badly.
+func weakTables(p *layout.Page) bool {
+	for i := range p.Tables {
+		if layout.TableQuality(&p.Tables[i]) < 0.55 {
+			return true
+		}
+	}
+	return false
+}
+
+// noTextLayer reports a page with no extractable text: it needs OCR, and the
+// table model is the only thing that can place cells there.
+func noTextLayer(p *layout.Page) bool {
+	n := 0
+	for _, b := range p.Blocks {
+		n += len(b.Lines)
+	}
+	return n == 0
+}
+
 func insideAnyTable(bb [4]float64, tables []emit.Table) bool {
 	for _, t := range tables {
 		ox := max(0, min(bb[0]+bb[2], t.BBox[2])-max(bb[0], t.BBox[0]))
@@ -606,7 +646,7 @@ var (
 // it: loading the models costs ~2.8s, so paying it per document would dominate
 // the runtime.
 func getSlanetClient(mode string) *slanet.Client {
-	if mode != "slanet" && mode != "slanet-always" {
+	if mode != "slanet" && mode != "slanet-always" && mode != "auto" && mode != "fast" {
 		return nil
 	}
 	slanetOnce.Do(func() {
