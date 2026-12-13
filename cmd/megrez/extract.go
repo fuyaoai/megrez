@@ -255,6 +255,11 @@ func runExtract(path string, opt extractOpts) error {
 
 	for i := range eps {
 		ep := eps[i]
+		// pinyin printed above the characters (Chinese textbooks) is annotation,
+		// not prose: fold it into the line it belongs to before layout is emitted
+		if n := layout.AttachRuby(layouts[i]); n > 0 && opt.verbose {
+			fmt.Fprintf(os.Stderr, "ruby page %d: folded %d\n", ep.Number, n)
+		}
 		blocks, tables := emit.FromLayout(layouts[i], ep.Number, engs[i])
 		if slanetClient != nil && (opt.tablesModel == "slanet-always" || wantsModelTable(layouts[i], blocks)) {
 			t0 := time.Now()

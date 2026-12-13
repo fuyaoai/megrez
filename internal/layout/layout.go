@@ -29,6 +29,7 @@ type Line struct {
 	Size       float64 // median glyph size
 	Conf       float64 // mean OCR confidence, 0 for the text layer
 	Bold       bool
+	Ruby       string // pinyin printed above this line (注音), if any
 }
 
 // Text joins fragments, inserting a space only when the gap warrants it.
@@ -56,6 +57,7 @@ type Block struct {
 	W, H  float64
 	Kind  string // "", KindPageHeader, KindPageFooter
 	Level int    // heading level from a layout model (0 = not a heading)
+	Ruby  string // pinyin annotation for the block's first line (注音)
 }
 
 // Text joins the block's lines into a paragraph-ish string.
@@ -357,6 +359,12 @@ func makeBlock(lines []Line) Block {
 	}
 	b.W = right - b.X
 	b.H = b.Y - bottom
+	for _, l := range lines {
+		if l.Ruby != "" {
+			b.Ruby = l.Ruby
+			break
+		}
+	}
 	return b
 }
 

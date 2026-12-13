@@ -168,6 +168,9 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 			if txt == "" {
 				continue
 			}
+			if py := grp.Ruby; py != "" {
+				txt = txt + "（" + py + "）"
+			}
 			conf := groupConfidence(grp, engine)
 			if conf < 0.45 {
 				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
@@ -317,6 +320,13 @@ func blockFrom(lines []layout.Line) layout.Block {
 	bb := layout.Block{Lines: lines}
 	if len(lines) == 0 {
 		return bb
+	}
+	// carry the pinyin annotation (注音) onto the paragraph it belongs to
+	for _, l := range lines {
+		if l.Ruby != "" {
+			bb.Ruby = l.Ruby
+			break
+		}
 	}
 	bb.X = lines[0].X
 	bb.Y = lines[0].Y
