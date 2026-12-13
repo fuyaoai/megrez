@@ -114,13 +114,14 @@ func buildLinesMode(gs []content.Glyph, split bool) []Line {
 		x, y, w, size float64
 		s             string
 		bold          bool
+		seq           int // position in the content stream
 	}
 	items := make([]item, 0, len(gs))
 	for _, g := range gs {
 		if g.Invisible || g.S == "" {
 			continue
 		}
-		items = append(items, item{x: g.X, y: g.Y, w: g.W, size: g.Size, s: g.S, bold: g.Bold})
+		items = append(items, item{x: g.X, y: g.Y, w: g.W, size: g.Size, s: g.S, bold: g.Bold, seq: len(items)})
 	}
 	if len(items) == 0 {
 		return nil
@@ -138,7 +139,26 @@ func buildLinesMode(gs []content.Glyph, split bool) []Line {
 		if len(cur) == 0 {
 			return
 		}
-		sort.Slice(cur, func(i, j int) bool { return cur[i].x < cur[j].x })
+		sort.SliceStable(cur, func(i, j int) bool {
+			if cur[i].x != cur[j].x {
+				return cur[i].x < cur[j].x
+			}
+			return cur[i].seq < cur[j].seq
+		})
+		// Chinese opening quotes and brackets hang into the preceding character:
+		// "：" is drawn before "“" but sits to its right, so a plain x-sort
+		// produces 说“：. Where two neighbours are within one glyph width and the
+		// stream order disagrees, the stream wins.
+		for k := 0; k+1 < len(cur); k++ {
+			a, b := cur[k], cur[k+1]
+			tol := 0.7 * math.Max(a.size, b.size)
+			if a.seq > b.seq && b.x-a.x < tol && b.x-a.x > -tol {
+				cur[k], cur[k+1] = b, a
+				if k > 0 {
+					k -= 2
+				}
+			}
+		}
 		l := Line{}
 		var frag Frag
 		var sizes []float64
