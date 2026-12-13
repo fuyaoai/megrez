@@ -385,6 +385,18 @@ func (it *interp) emitGlyph(f *pdfdoc.Font, code uint32) {
 		it.out.Chars += len(g.S)
 	}
 	if !g.Invisible || len(g.S) > 0 {
+		// Producers emulate bold by drawing the same glyph twice at the same
+		// spot (fake bold), and some tools simply repeat text-showing operators.
+		// Two identical characters cannot legitimately occupy one position, so
+		// dropping the duplicate is safe — and without it Chinese documents come
+		// out doubled ("举举报报人人").
+		if n := len(it.out.Glyphs); n > 0 {
+			prev := it.out.Glyphs[n-1]
+			if prev.S == g.S && math.Abs(prev.X-g.X) < 0.6 && math.Abs(prev.Y-g.Y) < 0.6 {
+				it.st.tm = Matrix{1, 0, 0, 1, tx, 0}.Mul(it.st.tm)
+				return
+			}
+		}
 		it.out.Glyphs = append(it.out.Glyphs, g)
 	}
 	it.st.tm = Matrix{1, 0, 0, 1, tx, 0}.Mul(it.st.tm)

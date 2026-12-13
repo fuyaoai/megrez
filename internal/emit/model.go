@@ -98,6 +98,55 @@ type Cell struct {
 }
 
 // FromLayout converts a laid-out page into emitted blocks and tables.
+// mergeHeadings joins consecutive heading blocks of the same level that sit on
+// adjacent lines. A Chinese title often wraps onto a second line, and each line
+// arrives as its own block ("# 关于…包庇纵" / "# 容、致使…"); emitting two
+// headings invents structure the document does not have.
+func mergeHeadings(blocks []Block) []Block {
+	if len(blocks) < 2 {
+		return blocks
+	}
+	out := make([]Block, 0, len(blocks))
+	for _, b := range blocks {
+		if n := len(out); n > 0 {
+			prev := &out[n-1]
+			if prev.Type == TypeHeading && b.Type == TypeHeading && prev.Level == b.Level {
+				gap := prev.BBox[1] - (b.BBox[1] + b.BBox[3])
+				// same column, next line, no paragraph gap. Titles in Chinese
+				// documents are often set with 1.5 line spacing, so allow a
+				// generous gap; a paragraph break would be much larger.
+				sameCol := math.Abs(prev.BBox[0]-b.BBox[0]) < 40
+				if sameCol && gap > -2 && gap < math.Max(prev.BBox[3], b.BBox[3])*1.2+6 {
+					prev.Text = joinWrapped(prev.Text, b.Text)
+					prev.Lines += b.Lines
+					prev.BBox[3] = b.BBox[1] + b.BBox[3] - prev.BBox[1]
+					continue
+				}
+			}
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+// joinWrapped concatenates two lines of one wrapped run without inserting a
+// space: Chinese does not use one, and a Latin word broken at the hyphen keeps
+// its hyphen.
+func joinWrapped(a, b string) string {
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	if a == "" {
+		return b
+	}
+	if b == "" {
+		return a
+	}
+	la, lb := a[len(a)-1], b[0]
+	if la < 0x80 && lb < 0x80 && la != '-' {
+		return a + " " + b
+	}
+	return a + b
+}
+
 func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 	// blocks is always a non-nil slice: consumers index it without a nil check,
 	// and `null` vs `[]` in JSON is a schema lie about "no blocks on this page".
@@ -159,6 +208,8 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 			idx++
 		}
 	}
+	blocks = mergeHeadings(blocks)
+
 	var tables []Table
 	for _, t := range p.Tables {
 		tt := Table{
@@ -456,6 +507,23 @@ func sizeRanks(p *layout.Page) map[float64]int {
 
 func round1(v float64) float64 { return math.Round(v*10) / 10 }
 
+// labelWithProse reports "标签：后面还有一长串正文" — bold labels in Chinese
+// official documents.
+func labelWithProse(r []rune) bool {
+	for i, c := range r {
+		if c == '：' || c == ':' {
+			if i > 0 && i <= 12 && len(r)-i > 14 {
+				return true
+			}
+			return false
+		}
+		if i > 12 {
+			break
+		}
+	}
+	return false
+}
+
 func headingLevel(b layout.Block, p *layout.Page) int {
 	body := bodySize(p)
 	if len(b.Lines) == 0 || body <= 0 {
@@ -493,6 +561,12 @@ func headingLevel(b layout.Block, p *layout.Page) int {
 	}
 	// bold, short, at least body size
 	if b.Lines[0].Bold && len(b.Lines) == 1 && sz0 >= body*0.98 && len([]rune(txt)) <= 70 {
+		// Chinese official documents bold the label of a field ("被举报人：张三，
+		// 原…党委书记"). That is a body paragraph, not a heading: the bold run
+		// ends at the colon and prose follows.
+		if r := []rune(txt); labelWithProse(r) {
+			return 0
+		}
 		return 2
 	}
 	// size-rank fallback: largest size on the page is level 1, next level 2 …
