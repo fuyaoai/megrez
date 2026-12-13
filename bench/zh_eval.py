@@ -157,6 +157,8 @@ def main() -> int:
     ap.add_argument("--out", default="")
     ap.add_argument("--tables-model", default="off")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--redact", action="store_true",
+                    help="replace file names with sample-01… in the report (for publishing)")
     args = ap.parse_args()
 
     pdfs = sorted(glob.glob(os.path.join(args.samples, "*.pdf")))
@@ -171,8 +173,10 @@ def main() -> int:
         extra += ["--tables-model", args.tables_model]
 
     rows = []
-    for p in pdfs:
+    for idx, p in enumerate(pdfs):
         name = os.path.basename(p)
+        if args.redact:
+            name = f"sample-{idx + 1:02d}"
         try:
             r = run_one(p, args.bin, extra)
         except Exception as e:  # noqa: BLE001

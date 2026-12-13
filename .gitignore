@@ -12,3 +12,4 @@ eval/sources.tsv
 # 中文评测样本：含真实法律文书与教材，不进版本库
 eval/samples/zh/*.pdf
 eval/out/
+eval/report.md
