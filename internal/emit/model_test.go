@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/fuyao/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/layout"
 )
 
 // An empty page must still serialise blocks as [], never null.

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/content"
 )
 
 // Box is one layout region detected by the layout model.

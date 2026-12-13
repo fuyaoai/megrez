@@ -109,7 +109,7 @@ func runWindows(pdf string, pages []int, lang string, scale float64) ([]byte, er
 
 // darwinHelper locates (or builds) the Swift Vision helper next to the binary.
 func darwinHelper() (string, error) {
-	if p := os.Getenv("DOCV_VISION"); p != "" {
+	if p := os.Getenv("MEGREZ_VISION"); p != "" {
 		return p, nil
 	}
 	self, err := os.Executable()
@@ -122,7 +122,7 @@ func darwinHelper() (string, error) {
 	// development fallback: compile the bundled Swift source into the user cache
 	src, err := findAsset("megrez-vision.swift")
 	if err != nil {
-		return "", fmt.Errorf("megrez-vision helper not found (set DOCV_VISION or build it from platform/darwin)")
+		return "", fmt.Errorf("megrez-vision helper not found (set MEGREZ_VISION or build it from platform/darwin)")
 	}
 	cache, _ := os.UserCacheDir()
 	dir := filepath.Join(cache, "megrez")
@@ -144,7 +144,7 @@ func darwinHelper() (string, error) {
 }
 
 func windowsScript() (string, error) {
-	if p := os.Getenv("DOCV_WINOCR"); p != "" {
+	if p := os.Getenv("MEGREZ_WINOCR"); p != "" {
 		return p, nil
 	}
 	self, err := os.Executable()
@@ -156,7 +156,7 @@ func windowsScript() (string, error) {
 	}
 	p, err := findAsset("megrez-winocr.ps1")
 	if err != nil {
-		return "", fmt.Errorf("megrez-winocr.ps1 not found (set DOCV_WINOCR)")
+		return "", fmt.Errorf("megrez-winocr.ps1 not found (set MEGREZ_WINOCR)")
 	}
 	return p, nil
 }

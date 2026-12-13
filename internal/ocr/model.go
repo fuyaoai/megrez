@@ -26,19 +26,19 @@ type ModelConfig struct {
 	Prompt  string
 }
 
-// ModelFromEnv reads DOCV_MODEL_URL / DOCV_MODEL_KEY / DOCV_MODEL_NAME.
+// ModelFromEnv reads MEGREZ_MODEL_URL / MEGREZ_MODEL_KEY / MEGREZ_MODEL_NAME.
 func ModelFromEnv() *ModelConfig {
-	url := strings.TrimRight(os.Getenv("DOCV_MODEL_URL"), "/")
+	url := strings.TrimRight(os.Getenv("MEGREZ_MODEL_URL"), "/")
 	if url == "" {
 		return nil
 	}
-	name := os.Getenv("DOCV_MODEL_NAME")
+	name := os.Getenv("MEGREZ_MODEL_NAME")
 	if name == "" {
 		name = "default"
 	}
 	return &ModelConfig{
 		BaseURL: url,
-		APIKey:  os.Getenv("DOCV_MODEL_KEY"),
+		APIKey:  os.Getenv("MEGREZ_MODEL_KEY"),
 		Model:   name,
 		Timeout: 180 * time.Second,
 		Prompt:  DefaultPrompt,

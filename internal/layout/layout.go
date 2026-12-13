@@ -2,14 +2,12 @@
 package layout
 
 import (
-	"fmt"
 	"math"
-	"os"
 	"sort"
 	"strings"
 	"unicode"
 
-	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/content"
 )
 
 // Frag is a horizontal run of glyphs with no big gap inside.
@@ -87,17 +85,7 @@ type Page struct {
 // Build lays out one page.
 func Build(glyphs []content.Glyph, tables []Table, width, height float64) *Page {
 	rows := buildRows(glyphs)
-	var blocks []Block
-	if lg, rg, sg, ok := splitByGutter(glyphs); ok && os.Getenv("MEGREZ_GUTTER") == "1" {
-		if os.Getenv("MEGREZ_DEBUG") != "" {
-			fmt.Fprintf(os.Stderr, "gutter: left=%d right=%d span=%d\n", len(lg), len(rg), len(sg))
-		}
-		blocks = append(blocks, xyCut(buildLines(sg), 0)...)
-		blocks = append(blocks, xyCut(buildLines(lg), 0)...)
-		blocks = append(blocks, xyCut(buildLines(rg), 0)...)
-	} else {
-		blocks = orderLines(buildLines(glyphs))
-	}
+	blocks := orderLines(buildLines(glyphs))
 	sortBlocks(blocks)
 	p := &Page{Width: width, Height: height, Blocks: blocks, Tables: tables, Rows: rows}
 	return p
@@ -220,9 +208,7 @@ func buildLinesMode(gs []content.Glyph, split bool) []Line {
 		cur = append(cur, it)
 	}
 	flush()
-	if split && os.Getenv("MEGREZ_REJOIN") == "1" {
-		lines = rejoinMarkers(lines)
-	}
+
 	return lines
 }
 

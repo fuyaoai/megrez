@@ -3,7 +3,7 @@ package table
 import (
 	"testing"
 
-	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/content"
 )
 
 // build a 2x2 lattice from vector segments and check cell text assignment

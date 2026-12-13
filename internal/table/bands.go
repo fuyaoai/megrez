@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/fuyao/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/layout"
 )
 
 // DetectBanded reconstructs borderless tables (academic/Excel-style) from column

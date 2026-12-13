@@ -1,7 +1,6 @@
 package emit
 
 import (
-	"os"
 	"strings"
 )
 
@@ -56,7 +55,7 @@ func pageMarkdown(p Page) string {
 		}
 	}
 	for _, b := range p.Blocks {
-		if os.Getenv("MEGREZ_KEEP_TEXT") == "" && insideTable(b.BBox, p.Tables) {
+		if insideTable(b.BBox, p.Tables) {
 			continue
 		}
 		txt := strings.TrimSpace(b.Text)
@@ -224,7 +223,7 @@ func renderTable(t Table) string {
 	if t.HTML != "" {
 		return t.HTML + "\n\n"
 	}
-	if os.Getenv("MEGREZ_FLATTEN") == "1" {
+	if false {
 		var b strings.Builder
 		grid := map[[2]int]string{}
 		for _, c := range t.Cells {

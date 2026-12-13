@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/fuyao/megrez/internal/content"
-	"github.com/fuyao/megrez/internal/layout"
-	"github.com/fuyao/megrez/internal/pdfdoc"
+	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/pdfdoc"
 )
 
 type dumpLine struct {

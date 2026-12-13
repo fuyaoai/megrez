@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/fuyao/megrez/internal/content"
-	"github.com/fuyao/megrez/internal/pdfdoc"
+	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/pdfdoc"
 )
 
 type streamGlyph struct {

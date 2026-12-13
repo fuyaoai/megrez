@@ -7,8 +7,8 @@ import (
 	"math"
 	"sort"
 
-	"github.com/fuyao/megrez/internal/content"
-	"github.com/fuyao/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/layout"
 )
 
 type hline struct{ y, x1, x2 float64 }

@@ -2,7 +2,6 @@ package layout
 
 import (
 	"math"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -50,9 +49,6 @@ func orderLines(lines []Line) []Block {
 		band = append(band, l)
 	}
 	flush()
-	if os.Getenv("MEGREZ_MERGE_MARKERS") == "1" {
-		return mergeMarkers(blocks)
-	}
 	return blocks
 }
 
@@ -96,9 +92,7 @@ func bandBlocks(band []Line, contentW float64) []Block {
 	}
 	var left, right []Line
 	ok := false
-	if os.Getenv("MEGREZ_COLS") == "profile" {
-		left, right, ok = splitByProfile(band)
-	} else {
+	{
 		cols := clusterColumns(band, contentW)
 		if len(cols) >= 2 && cols[0].count >= 3 && cols[1].count >= 3 && colsOverlap(cols[0], cols[1]) {
 			var out []Block

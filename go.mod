@@ -1,4 +1,4 @@
-module github.com/fuyao/megrez
+module github.com/fuyaoai/megrez
 
 go 1.26.2
 

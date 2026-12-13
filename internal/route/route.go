@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/fuyao/megrez/internal/content"
-	"github.com/fuyao/megrez/internal/emit"
+	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/emit"
 )
 
 // Decision values.

@@ -3,7 +3,7 @@ package route
 import (
 	"testing"
 
-	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/content"
 )
 
 func page(chars, inv, unmapped int, ops map[string]int) *content.Page {

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fuyao/megrez/internal/content"
-	"github.com/fuyao/megrez/internal/pdfdoc"
+	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/pdfdoc"
 )
 
 func main() {
@@ -146,11 +146,11 @@ usage:
   megrez version
 
 env:
-  DOCV_MODEL_URL   OpenAI-compatible vision endpoint (enables --enhance)
-  DOCV_MODEL_NAME  model name (default "default")
-  DOCV_MODEL_KEY   bearer token for the endpoint
-  DOCV_VISION      path to the darwin OCR helper (optional)
-  DOCV_WINOCR      path to the windows OCR script (optional)`)
+  MEGREZ_MODEL_URL   OpenAI-compatible vision endpoint (enables --enhance)
+  MEGREZ_MODEL_NAME  model name (default "default")
+  MEGREZ_MODEL_KEY   bearer token for the endpoint
+  MEGREZ_VISION      path to the darwin OCR helper (optional)
+  MEGREZ_WINOCR      path to the windows OCR script (optional)`)
 	os.Exit(2)
 }
 

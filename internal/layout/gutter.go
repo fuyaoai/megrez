@@ -5,7 +5,7 @@ import (
 	"math"
 	"os"
 
-	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/content"
 )
 
 // splitByGutter partitions glyphs into two columns using a coverage profile.

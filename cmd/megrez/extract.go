@@ -9,20 +9,19 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 
-	"github.com/fuyao/megrez/internal/table/pp"
-	"github.com/fuyao/megrez/internal/table/slanet"
+	"github.com/fuyaoai/megrez/internal/table/pp"
+	"github.com/fuyaoai/megrez/internal/table/slanet"
 
-	"github.com/fuyao/megrez/internal/content"
-	"github.com/fuyao/megrez/internal/emit"
-	"github.com/fuyao/megrez/internal/layout"
-	"github.com/fuyao/megrez/internal/ocr"
-	"github.com/fuyao/megrez/internal/pdfdoc"
-	"github.com/fuyao/megrez/internal/route"
-	"github.com/fuyao/megrez/internal/table"
+	"github.com/fuyaoai/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/emit"
+	"github.com/fuyaoai/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/ocr"
+	"github.com/fuyaoai/megrez/internal/pdfdoc"
+	"github.com/fuyaoai/megrez/internal/route"
+	"github.com/fuyaoai/megrez/internal/table"
 )
 
 const (
@@ -145,16 +144,7 @@ func runExtract(path string, opt extractOpts) error {
 				tables = table.Detect(w.raw.Glyphs, w.raw.Segments, w.raw.Rects, w.pdf.Width, w.pdf.Height)
 			}
 			lp = layout.Build(w.raw.Glyphs, tables, w.pdf.Width, w.pdf.Height)
-			// borderless tables: alignment of fragments across consecutive lines
-			all := lp.Rows
-			sort.SliceStable(all, func(i, j int) bool { return all[i].Y > all[j].Y })
-			if os.Getenv("MEGREZ_ALIGNED") == "1" {
-				if at := table.DetectBanded(all, w.pdf.Height, w.pdf.Width); len(at) > 0 {
-					lp.Tables = append(lp.Tables, at...)
-				} else if at := table.DetectAligned(all); len(at) > 0 {
-					lp.Tables = append(lp.Tables, at...)
-				}
-			}
+
 			if eng == "" {
 				eng = "pdf:text-layer"
 			}
@@ -215,12 +205,10 @@ func runExtract(path string, opt extractOpts) error {
 
 	// running headers/footers are a document-level property: isolate edge
 	// lines first, then decide by repetition + page-number patterns
-	if os.Getenv("MEGREZ_NO_EDGE") == "" {
-		for _, lp := range layouts {
-			layout.SplitEdgeLines(lp)
-		}
-		layout.MarkRunningHeaders(layouts)
+	for _, lp := range layouts {
+		layout.SplitEdgeLines(lp)
 	}
+	layout.MarkRunningHeaders(layouts)
 
 	slanetClient := getSlanetClient(opt.tablesModel)
 	if false {

@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/fuyao/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/layout"
 )
 
 // DetectAligned reconstructs borderless tables from column alignment: a run of

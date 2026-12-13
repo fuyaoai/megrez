@@ -4,7 +4,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/fuyao/megrez/internal/content"
+	"github.com/fuyaoai/megrez/internal/content"
 )
 
 // OrderByStream reorders a page's lines by the position of their first glyph in

@@ -1,97 +1,88 @@
 # Megrez DocVision
 
-**Megrez（天权）** —— PDF → **结构化证据 + Markdown** 的本地识别内核。给知识库、给 agent、给自己用。
+A PDF structure extraction kernel for desktop products — Go binary, optional local models, no Python/Java runtime required for the core.
 
-> 名取北斗第四星「天权」，中文本义为「衡器」：识别之外，核心是**称量可信度、指出哪里不敢信**。
-> 二进制 / CLI 叫 `megrez`，短别名 `mz`。
+**Why another PDF parser?** Because the ones that score well are hard to ship: docling and marker need Python + PyTorch, opendataloader needs a JVM, nutrient is a commercial SDK, and marker/mineru/pymupdf4llm are GPL/AGPL (a closed-source product cannot link them). Megrez is a single Go binary with a rule engine that runs at 9 ms/page, plus optional local models (152 MB) that raise accuracy to a competitive level.
 
-- **轻**：一个 Go 二进制（约 15MB），无 JVM、无 Python、无 torch
-- **快**：纯文字 PDF 约 1ms/页；表格用矢量线重建，不烧模型
-- **准**：mac 走 Vision、Windows 走 WinRT；认不准的才升级到本地模型
-- **诚实**：输出的是"证据包"（坐标、置信度、可疑清单），不是一句"识别完成"
+## Results
 
-```bash
-$ mz extract 合同.pdf --md 合同.md --json 合同.json
-```
+On [opendataloader-bench](https://github.com/opendataloader-project/opendataloader-bench) (200 PDFs, 354 pages; metrics: NID reading order, TEDS table structure, MHS heading hierarchy):
 
-## 安装
+| Engine | Overall | Reading Order | Table | Heading | s/page | License |
+|---|---|---|---|---|---|---|
+| opendataloader [hybrid] | 0.907 | 0.934 | 0.928 | 0.821 | 0.463 | Apache-2.0 |
+| docling | 0.882 | 0.898 | 0.887 | 0.824 | 0.762 | MIT |
+| marker | 0.861 | 0.890 | 0.808 | 0.796 | 53.9 | GPL-3.0 |
+| **megrez (rules only)** | **0.676** | 0.830 | 0.154 | 0.433 | **0.009** | Apache-2.0 |
+| **megrez (with models)** | **0.773** | 0.857 | 0.709 | 0.563 | **0.36** | Apache-2.0 |
 
-```bash
-# 需要 Go 1.22+
-git clone <repo> && cd megrez
-make build          # -> bin/megrez
-make build-all      # -> bin/megrez-{darwin-arm64,darwin-amd64,windows-amd64,linux-amd64}
-```
+Per page, megrez with models is faster than every engine above it except `nutrient` (a commercial SDK at 0.008 s/page).
 
-macOS 需要 Xcode Command Line Tools（`swiftc`，首次运行会自动编译 OCR 助手）。
-Windows 需要 PowerShell 5.1（Win10/11 自带）。
+Chinese documents (character coverage against pypdfium2, weak ground truth — no manual annotation needed):
 
-## 用法
-
-```bash
-megrez extract in.pdf --md out.md                  # Markdown
-megrez extract in.pdf --json out.json              # 证据包
-megrez extract in.pdf --ocr force                  # 强制走系统 OCR
-megrez extract in.pdf --enhance force              # 强制送模型（需配置端点）
-megrez probe   in.pdf                              # 只看每页信号与路由
-megrez text    in.pdf                              # 只抽文字层（调试）
-```
-
-配置模型（OpenAI 兼容端点，本地或云端）：
-
-```bash
-export DOCV_MODEL_URL=http://127.0.0.1:8080/v1
-export DOCV_MODEL_NAME=minicpm-ocr
-megrez extract scan.pdf --enhance auto --md scan.md
-```
-
-## 它怎么判断
-
-逐页看信号（字符数、乱码率、图像操作、不可见文字层），决定：
-
-| 决策 | 条件 | 结果 |
-|---|---|---|
-| `extract` | 文字层健康 | 直接抽，带坐标 |
-| `ocr_system` | 图像为主/文字层稀薄 | Vision / WinRT 识别 |
-| `enhance` | 编码损坏或 OCR 置信度低，且配了模型 | 送模型重认，原文留底 |
-
-判据细节与阈值：[`docs/ROUTING.md`](docs/ROUTING.md)。
-外部调研结论的采纳/不采纳记录：[`docs/DECISIONS.md`](docs/DECISIONS.md)。
-输出协议（字段、坐标、置信度、可疑清单）：[`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
-模型准入与接入：[`docs/MODELS.md`](docs/MODELS.md)。
-
-## 验收状态（2026-12-12）
-
-在 macOS 27.3 / M1 上实测：
-
-| 样本 | 结果 |
+| Document class | Coverage |
 |---|---|
-| 14 页设计稿（含图片表格页） | 1.7s，5 页自动路由到 OCR，文字层 9 页 |
-| 3 页政府信息公开申请书（文字层） | 7ms，段落/标题/列表结构正确 |
-| 合成表格 PDF | 5ms，4×3 表格单元格文字全对 |
-| 2 页手机拍摄扫描件 | 0.9s，低置信内容标 `⟪?…?⟫` 并进 suspects |
+| Legal documents (Word export) | 0.997–1.000 |
+| Textbooks (1,096 pages) | 0.990–1.000 |
+| Annual reports (812 pages, dense tables) | 0.936–0.973 |
+| Scanned (178 pages, OCR path) | OCR output |
 
-> **Windows 侧未在真机验证**（脚本沿用已在 Win10/11 跑通的 WinRT 写法）。
-> 扫描页的表格重建尚未实现，会挂 `suspect(ocr_table_layout)` 提示。
+## Design
 
-## 已知限制
+- **Rules first, models when needed.** The rule engine runs at 9 ms/page. A table-quality self-check decides when to escalate to the model backend — the caller passes no flags.
+- **Text comes from the PDF text layer.** No OCR on digital PDFs, so text is exact. Scanned pages fall back to the platform OCR (macOS Vision, Windows WinRT) with no third-party dependency.
+- **Evidence, not just markdown.** Every block carries a bounding box, a confidence, and a page anchor, so a consumer can cite "this number, page 7, this region".
+- **Nothing is invented.** A table that scores badly is emitted as plain text instead of a corrupted table: a wrong number is worse than a missing table.
+- **Optional models.** The core binary is 15 MB with one dependency (pdfcpu). Models are a separate download and a separate process; delete them and the rule engine still works.
 
-见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#已知限制诚实清单)。要点：扫描页表格不重建、图片内文字不识别、只吃 PDF。
+## Install
 
-## 调研
-
-实现依据的外部资料整理在 `research/`：R1 内容流/表格/阅读顺序算法，R2 路由判据与无监督校验，R3 主流 schema 对比（Docling / Unstructured / MinerU）。
-
-## 发布前必做
-
-首版提交的历史里含三份本机测试 PDF（个人材料，已从索引移除）。**推送到任何远端之前**必须清理历史：
-
-```bash
-git filter-repo --path tests/corpus/legal-letter.pdf --path tests/corpus/mixed-slides.pdf \
-                --path tests/corpus/scanned-photos.pdf --invert-paths
+```sh
+go install github.com/fuyaoai/megrez/cmd/megrez@latest
 ```
 
-## 许可
+Or build from source:
 
-Apache-2.0。依赖：pdfcpu（Apache-2.0）、golang.org/x/text（BSD-3）。
-系统 OCR（Apple Vision / Windows.Media.Ocr）由操作系统提供，不随本仓库分发。
+```sh
+git clone https://github.com/fuyaoai/megrez && cd megrez
+make build          # → bin/megrez
+```
+
+## Use
+
+```sh
+# rules only: 9 ms/page
+megrez extract document.pdf --md out.md
+
+# with local models: better tables and heading hierarchy
+megrez extract document.pdf --md out.md --tables-model=auto
+
+# batch: one model load for many documents
+megrez extract --outdir out/ --tables-model=auto pdfs/*.pdf
+
+# page anchors for citations
+megrez extract document.pdf --md out.md --page-anchors
+```
+
+Output is markdown plus an optional JSON evidence file (`--json`) with per-block geometry.
+
+## Models (optional)
+
+The model backend needs Python with `paddlex` and `pypdfium2`. See [docs/MODELS.md](docs/MODELS.md) for the download script, sizes, and licences. Without it, `--tables-model=off` (the default) uses the rule engine only.
+
+## Status
+
+Early but usable. The kernel is stable enough to embed; the CLI surface may still change.
+
+Known gaps: scanned tables are not reconstructed (text layer is empty, so cells stay empty), vertical writing is untested, and the Windows renderer for the OCR path is not implemented yet.
+
+## Docs
+
+- [docs/BENCHMARK.md](docs/BENCHMARK.md) — every experiment, including the ones that failed
+- [docs/ANALYSIS-TOP-ENGINES.md](docs/ANALYSIS-TOP-ENGINES.md) — what the top engines actually do
+- [docs/TABLE-MODEL.md](docs/TABLE-MODEL.md) — table model integration notes
+- [research/](research/) — source-level notes on pdfminer, pdfplumber, camelot, poppler
+
+## License
+
+Apache-2.0. The models downloaded by the optional backend carry their own licences (see docs/MODELS.md).

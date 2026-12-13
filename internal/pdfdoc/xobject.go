@@ -3,7 +3,6 @@ package pdfdoc
 import (
 	"context"
 	"fmt"
-	"os"
 
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
@@ -82,10 +81,6 @@ func (d *Doc) loadXObject(name string, obj types.Object, depth int) (*XObject, e
 		}
 	}
 	x.XObjects = d.loadXObjects(res, depth+1)
-	if os.Getenv("MEGREZ_DEBUG_XOBJ") != "" {
-		fmt.Fprintf(os.Stderr, "xobj %s depth=%d content=%d fonts=%d nested=%d\n",
-			name, depth, len(x.Content), len(x.Fonts), len(x.XObjects))
-	}
 	return x, nil
 }
 

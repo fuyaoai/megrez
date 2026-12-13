@@ -4,12 +4,11 @@ package emit
 import (
 	"fmt"
 	"math"
-	"os"
 	"sort"
 	"strings"
 	"unicode"
 
-	"github.com/fuyao/megrez/internal/layout"
+	"github.com/fuyaoai/megrez/internal/layout"
 )
 
 // Block types.
@@ -589,7 +588,7 @@ func headingLevel(b layout.Block, p *layout.Page) int {
 		return lvl
 	}
 	sz0 := b.Lines[0].Size
-	strict := os.Getenv("MEGREZ_HEAD") == "strict"
+	strict := false
 	if strict {
 		// only strong evidence: clearly larger text, or bold + larger
 		if len(b.Lines) == 1 && sz0 >= body*1.45 && len([]rune(txt)) <= 80 {
@@ -618,7 +617,7 @@ func headingLevel(b layout.Block, p *layout.Page) int {
 		return 2
 	}
 	// size-rank fallback: largest size on the page is level 1, next level 2 …
-	if os.Getenv("MEGREZ_HEAD") != "mid" {
+	if true {
 		if lvl, ok := sizeRanks(p)[round1(sz0)]; ok && len([]rune(txt)) <= 90 {
 			return lvl
 		}
