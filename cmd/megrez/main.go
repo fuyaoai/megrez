@@ -37,6 +37,7 @@ func main() {
 		pageAnchors := fs.Bool("page-anchors", false, "prefix every page with an <!-- page N --> comment")
 		to := fs.String("to", "json", "stdout format when no output path is given: json | md")
 		budget := fs.String("budget", "", "fast | balanced | thorough: preset for how much escalation is allowed")
+		maxEnh := fs.Int("max-enhance", 64, "cap on L2 region re-reads per document (0 = disable L2)")
 		outdir := fs.String("outdir", "", "batch mode: write <outdir>/<name>.md for every input")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
 		if fs.NArg() < 1 {
@@ -63,7 +64,7 @@ func main() {
 		}
 		opts := extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
-			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder, pageAnchors: *pageAnchors, to: *to,
+			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder, pageAnchors: *pageAnchors, to: *to, maxEnhance: *maxEnh,
 		}
 		if len(fs.Args()) > 0 && isImage(fs.Args()[0]) && *outdir == "" {
 			pdf, cleanup, err := imageToPDF(fs.Args()[0])
@@ -150,7 +151,7 @@ func main() {
 func reorderFlags(args []string) []string {
 	needsValue := map[string]bool{
 		"md": true, "json": true, "ocr": true, "enhance": true, "lang": true, "scale": true,
-		"outdir": true, "tables-model": true, "to": true, "budget": true,
+		"outdir": true, "tables-model": true, "to": true, "budget": true, "max-enhance": true,
 	}
 	var flags, pos []string
 	for i := 0; i < len(args); i++ {

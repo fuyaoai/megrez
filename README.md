@@ -123,6 +123,21 @@ the failure mode that hurts most, and every OCR engine can produce it silently.
 Findings are inputs to routing, not just a report: `--budget fast|balanced|thorough`
 sets how much escalation is allowed.
 
+## Plug in any OCR model
+
+When a finding says it is fixable by L2, megrez renders **only that region** and
+hands it to a backend. Two ways, no code change:
+
+```sh
+export MEGREZ_ENHANCE_CMD=/path/to/my-ocr        # image path in, text out
+# or
+export MEGREZ_ENHANCE_URL=http://127.0.0.1:8080/v1   # OpenAI-compatible
+export MEGREZ_ENHANCE_MODEL=MiniCPM-OCR
+```
+
+A backend that cannot be swapped without touching the router is not a layer, it
+is a dependency. See [docs/INTERFACE.md](docs/INTERFACE.md) §6.
+
 ## Models (optional)
 
 The model backend needs Python with `paddlex` and `pypdfium2`. See [docs/MODELS.md](docs/MODELS.md) for the download script, sizes, and licences. Without it, `--tables-model=off` (the default) uses the rule engine only.

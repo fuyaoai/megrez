@@ -53,6 +53,20 @@ type Route struct {
 	Confidence float64  `json:"confidence"`
 	Reasons    []string `json:"reasons"`
 	Engine     string   `json:"engine"`
+	// Escalations records every time a page was handed to a more expensive
+	// layer, why, and what it cost. A product that shows a progress bar needs to
+	// explain why one page took four seconds and its neighbour took nine
+	// milliseconds.
+	Escalations []Escalation `json:"escalations,omitempty"`
+}
+
+// Escalation is one hop up the ladder.
+type Escalation struct {
+	Layer    string `json:"layer"`             // L1 | L2 | L3
+	Backend  string `json:"backend,omitempty"` // which model / engine served it
+	Regions  int    `json:"regions,omitempty"` // how many regions were re-read
+	Resolved int    `json:"resolved,omitempty"`
+	CostMS   int64  `json:"cost_ms,omitempty"`
 }
 
 // Signals are the raw page measurements used for routing and verification.

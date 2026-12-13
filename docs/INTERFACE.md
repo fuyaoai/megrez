@@ -45,7 +45,8 @@ pipe stays clean.
 | `--lang` | `zh-Hans,zh-Hant,en-US` | OCR languages, comma separated |
 | `--scale` | `3.0` | OCR render scale (higher = slower, better on small print) |
 | `--page-anchors` | off | prefix pages with `<!-- page N -->` in markdown |
-| `--enhance` | `auto` | send low-confidence pages to an OpenAI-compatible vision endpoint |
+| `--enhance` | `auto` | let the L2 backend re-read flagged regions (see §6) |
+| `--max-enhance` | 64 | cap on L2 region re-reads per document; `0` disables L2 |
 | `--budget` | — | `fast` (rules only) · `balanced` (models where needed) · `thorough` (also the vision endpoint) |
 
 ¹ `auto` requires the optional model backend; without it megrez silently falls
@@ -141,7 +142,40 @@ single `--outdir` job.
 
 ---
 
-## 5. Not implemented (be explicit with callers)
+## 6. L2 backend: plug any OCR model
+
+The audit marks each finding with `fixable`. When a finding says `L2`, megrez
+renders **only that region** and asks a backend to re-read it. Two ways to
+configure the backend, no code change either way:
+
+```sh
+# 1. any executable: image path in, text on stdout
+export MEGREZ_ENHANCE_CMD=/path/to/my-ocr
+
+# 2. any OpenAI-compatible endpoint (llama.cpp, vLLM, a cloud OCR API)
+export MEGREZ_ENHANCE_URL=http://127.0.0.1:8080/v1
+export MEGREZ_ENHANCE_MODEL=MiniCPM-OCR
+export MEGREZ_ENHANCE_KEY=...            # optional
+export MEGREZ_ENHANCE_TIMEOUT=180s       # optional
+```
+
+`MEGREZ_ENHANCE_CMD` wins when both are set. The command receives the crop as a
+PNG path and the intent in `MEGREZ_ENHANCE_HINT`.
+
+**Why region-level.** A dubious table cell costs a crop; re-reading the page
+costs an A4 render and can damage text that was already correct. The router never
+touches a block that no finding pointed at.
+
+**What the caller sees.** Every hop is recorded:
+
+```json
+"route": {"escalations": [{"layer": "L2", "backend": "model:MiniCPM-OCR", "regions": 3}]}
+```
+
+and a finding that survives escalation keeps `"unresolved": true` — the product
+can grey it out. Escalation never claims success it cannot verify.
+
+## 7. Not implemented (be explicit with callers)
 
 | Capability | State |
 |---|---|

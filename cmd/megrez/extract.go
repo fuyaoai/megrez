@@ -18,6 +18,7 @@ import (
 
 	"github.com/fuyaoai/megrez/internal/content"
 	"github.com/fuyaoai/megrez/internal/emit"
+	"github.com/fuyaoai/megrez/internal/enhance"
 	"github.com/fuyaoai/megrez/internal/layout"
 	"github.com/fuyaoai/megrez/internal/ocr"
 	"github.com/fuyaoai/megrez/internal/pdfdoc"
@@ -57,6 +58,10 @@ type extractOpts struct {
 	mdPath   string
 	jsonPath string
 	to       string // stdout format when no output path is given: "json" (default) or "md"
+	// maxEnhance caps how many regions may be sent to the L2 backend in one
+	// document. Without a cap a 600-page scan turns into 600 model calls that
+	// nobody asked for.
+	maxEnhance int
 	ocrMode  string // auto | off | force
 	enhMode  string // off | auto | force
 	lang     string
@@ -212,6 +217,17 @@ func runExtract(path string, opt extractOpts) error {
 	}
 	layout.MarkRunningHeaders(layouts)
 
+	// L2 backend: one image in, text out. Absent unless the user configured it.
+	l2Budget := opt.maxEnhance
+	var l2 enhance.Backend
+	if opt.enhMode != "off" {
+		if b, err := enhance.FromEnv(); err == nil {
+			l2 = b
+			if opt.verbose {
+				fmt.Fprintf(os.Stderr, "megrez: L2 backend %s\n", b.Name())
+			}
+		}
+	}
 	slanetClient := getSlanetClient(opt.tablesModel)
 	if false {
 		py := os.Getenv("MEGREZ_PP_PYTHON")
@@ -399,6 +415,14 @@ func runExtract(path string, opt extractOpts) error {
 		ep.Blocks, ep.Tables = blocks, tables
 		engineTrace[engs[i]]++
 
+		// L2: re-read only the regions the audit flagged. Takes precedence over
+		// the page-level enhancer below because it is both cheaper and less
+		// destructive: it never touches text that was already correct.
+		if l2 != nil && (opt.enhMode == "auto" || opt.enhMode == "force") {
+			if n := applyEnhancements(&ep, path, l2, opt.scale, opt.verbose, &l2Budget); n > 0 {
+				engineTrace[l2.Name()]++
+			}
+		}
 		// model escalation for flagged pages
 		if model != nil && (opt.enhMode == "auto" || opt.enhMode == "force") && needsEnhance(ep) {
 			if err := enhancePage(&ep, path, model, opt.scale); err != nil {
