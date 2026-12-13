@@ -33,6 +33,8 @@ import pypdfium2 as pdfium
 # 只统计"有意义的字符"：中日韩统一表意文字、拉丁字母、数字。
 # 标点与空白不计——它们受换行、连字、空格处理影响，噪声大。
 MEANINGFUL = re.compile(r"[0-9A-Za-z\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+# HTML comments carry our page anchors; they are not content
+COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
 def ref_text(pdf: str) -> list[str]:
@@ -52,6 +54,7 @@ def page_chars(s: str) -> collections.Counter:
 
 
 def split_pages(md: str, n: int) -> list[str]:
+    """md 已去掉注释；这里只按锚点切分（调用方需在 strip 前调用）"""
     """把 markdown 按页切开。megrez 用 `<!-- page N -->` 分隔（若有），
     否则按字符均分——均分只用于「整页丢失」的粗判。"""
     marks = re.split(r"<!--\s*page\s+(\d+)\s*-->", md)
@@ -84,16 +87,20 @@ def garble_ratio(md: str) -> float:
 def run_one(pdf: str, bin_path: str, extra: list[str]) -> dict:
     with tempfile.TemporaryDirectory() as td:
         md_path = os.path.join(td, "out.md")
-        cmd = [bin_path, "extract", pdf, "--md", md_path] + extra
+        # page anchors let us score per page; they are HTML comments, so they do
+        # not disturb the text comparison
+        cmd = [bin_path, "extract", pdf, "--md", md_path, "--page-anchors"] + extra
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
         if proc.returncode != 0 or not os.path.exists(md_path):
             return {"error": (proc.stderr or "").strip()[:300]}
         md = open(md_path, encoding="utf-8", errors="ignore").read()
 
+    raw_md = md
     refs = ref_text(pdf)
     ref_all = collections.Counter()
     for r in refs:
         ref_all += page_chars(r)
+    md = COMMENT.sub("", raw_md)  # page anchors are not content
     out_all = page_chars(md)
 
     # 没有文字层的扫描件不能算覆盖率（分母是 0），要单独归类：它考的是 OCR。
@@ -116,7 +123,7 @@ def run_one(pdf: str, bin_path: str, extra: list[str]) -> dict:
     extra = max(0, sum(out_all.values()) - inter) / max(sum(out_all.values()), 1)
 
     # 页级：参考页有字、输出对应页没字 → 整页丢失
-    out_pages = split_pages(md, len(refs))
+    out_pages = [COMMENT.sub("", p) for p in split_pages(raw_md, len(refs))]
     page_cov = []
     empty = 0
     if len(out_pages) == len(refs) and len(refs) > 1:

@@ -64,6 +64,7 @@ type extractOpts struct {
 	tablesModel string // off | pp
 	streamOrder bool   // trust the content-stream order when it is self-consistent
 	regionOrder bool   // order blocks by the layout model's regions
+	pageAnchors bool   // emit <!-- page N --> markers in markdown
 }
 
 func runExtract(path string, opt extractOpts) error {
@@ -440,7 +441,7 @@ func runExtract(path string, opt extractOpts) error {
 		}
 	}
 	if opt.mdPath != "" {
-		md := emit.Markdown(pages)
+		md := emit.MarkdownWithAnchors(pages, opt.pageAnchors)
 		if err := os.WriteFile(opt.mdPath, []byte(md), 0o644); err != nil {
 			return err
 		}

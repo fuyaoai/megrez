@@ -6,7 +6,13 @@ import (
 )
 
 // Markdown renders the whole document.
-func Markdown(pages []Page) string {
+func Markdown(pages []Page) string { return MarkdownWithAnchors(pages, false) }
+
+// MarkdownWithAnchors renders the document, optionally prefixing every page with
+// an HTML comment anchor (`<!-- page 3 -->`). Consumers that cite a passage need
+// to know which page it came from, and page-level evaluation needs the same
+// boundary. An HTML comment is invisible in every markdown renderer.
+func MarkdownWithAnchors(pages []Page, anchors bool) string {
 	var out strings.Builder
 	for _, p := range pages {
 		md := strings.TrimSpace(pageMarkdown(p))
@@ -15,6 +21,11 @@ func Markdown(pages []Page) string {
 		}
 		if out.Len() > 0 {
 			out.WriteString("\n\n")
+		}
+		if anchors {
+			out.WriteString("<!-- page ")
+			out.WriteString(itoa(p.Number))
+			out.WriteString(" -->\n\n")
 		}
 		out.WriteString(md)
 	}

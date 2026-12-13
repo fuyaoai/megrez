@@ -218,7 +218,16 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 	blocks = mergeHeadings(blocks, p.Width)
 
 	var tables []Table
-	for _, t := range p.Tables {
+	for i := range p.Tables {
+		t := &p.Tables[i]
+		// A rule-extracted table that scores badly is worse than no table: on
+		// financial statements it splits numbers mid-digit ("92,918,9"). Keep
+		// the content as plain text instead of publishing a corrupted table.
+		if q := layout.TableQuality(t); q < 0.55 {
+			// The lines that make up this table are still in blocks, so skipping
+			// the table keeps the text intact (as paragraphs) without a second copy.
+			continue
+		}
 		tt := Table{
 			BBox:  [4]float64{t.X, t.Y, t.W, t.H},
 			Rows:  t.Rows,
@@ -235,6 +244,31 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 		tables = append(tables, tt)
 	}
 	return blocks, tables
+}
+
+// tableAsText renders a low-confidence table as one paragraph per row, so no
+// text is lost when the table markup is withheld.
+func tableAsText(t *layout.Table, pageNo, idx int) Block {
+	rows := make([]string, 0, t.Rows)
+	for r := 0; r < t.Rows; r++ {
+		var cells []string
+		for c := 0; c < t.Cols; c++ {
+			if txt := strings.TrimSpace(t.CellAt(r, c)); txt != "" {
+				cells = append(cells, txt)
+			}
+		}
+		if len(cells) > 0 {
+			rows = append(rows, strings.Join(cells, " "))
+		}
+	}
+	return Block{
+		ID:     blockID(pageNo, idx),
+		Type:   TypeParagraph,
+		BBox:   [4]float64{t.X, t.Y, t.W, t.H},
+		Text:   strings.Join(rows, "\n"),
+		Engine: "rules-table-fallback",
+		Lines:  t.Rows,
+	}
 }
 
 // headingPattern matches Chinese section markers that always start a paragraph.
