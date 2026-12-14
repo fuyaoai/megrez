@@ -147,6 +147,7 @@ func runExtract(path string, opt extractOpts) error {
 			Route: w.rt, Signals: w.sig, Suspect: w.suspect,
 		}
 		var lp *layout.Page
+		var glyphs []content.Glyph
 		eng := w.rt.Engine
 		switch {
 		case w.rt.Decision == route.Extract:
@@ -155,6 +156,7 @@ func runExtract(path string, opt extractOpts) error {
 				tables = table.Detect(w.raw.Glyphs, w.raw.Segments, w.raw.Rects, w.pdf.Width, w.pdf.Height)
 			}
 			lp = layout.Build(w.raw.Glyphs, tables, w.pdf.Width, w.pdf.Height)
+			glyphs = w.raw.Glyphs
 
 			if eng == "" {
 				eng = "pdf:text-layer"
@@ -167,6 +169,7 @@ func runExtract(path string, opt extractOpts) error {
 			if len(lines) == 0 {
 				// OCR produced nothing: keep whatever the text layer had, flag it
 				lp = layout.Build(w.raw.Glyphs, nil, w.pdf.Width, w.pdf.Height)
+				glyphs = w.raw.Glyphs
 				ep.Suspect = append(ep.Suspect, emit.Suspect{
 					Reason:     "empty_ocr",
 					Detail:     "system OCR returned no text for this page",
@@ -179,6 +182,11 @@ func runExtract(path string, opt extractOpts) error {
 					boxes = append(boxes, layout.Box{X: l.X, Y: l.Y, W: l.W, H: l.H, Text: l.Text, Conf: l.Conf})
 				}
 				lp = layout.BuildFromBoxes(boxes, w.pdf.Width, w.pdf.Height)
+				// The table model needs glyph geometry to know which cell a word
+				// belongs to. A scanned page has no glyphs, only OCR lines — so we
+				// synthesize one per line. Without this every cell of a scanned
+				// table comes out empty.
+				glyphs = glyphsFromOCR(lines)
 			}
 			eng = "system-ocr"
 			// low-confidence OCR lines become suspects
@@ -209,7 +217,7 @@ func runExtract(path string, opt extractOpts) error {
 		}
 
 		layouts = append(layouts, lp)
-		glyphPages = append(glyphPages, w.raw.Glyphs)
+		glyphPages = append(glyphPages, glyphs)
 		engs = append(engs, eng)
 		eps = append(eps, ep)
 	}
@@ -736,4 +744,21 @@ func markUncertain(pages []emit.Page) {
 			}
 		}
 	}
+}
+
+// glyphsFromOCR turns OCR lines into pseudo-glyphs so downstream code that
+// expects character geometry (the table model, reading-order heuristics) can run
+// on a scanned page. One glyph per line, not per character: the OCR already
+// fused the characters, and cell assignment only needs the line's centre.
+func glyphsFromOCR(lines []ocr.Line) []content.Glyph {
+	out := make([]content.Glyph, 0, len(lines))
+	for _, l := range lines {
+		if strings.TrimSpace(l.Text) == "" {
+			continue
+		}
+		out = append(out, content.Glyph{
+			S: l.Text, X: l.X, Y: l.Y, W: l.W, H: l.H, Size: l.H,
+		})
+	}
+	return out
 }

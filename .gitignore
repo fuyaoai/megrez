@@ -13,3 +13,5 @@ eval/sources.tsv
 eval/samples/zh/*.pdf
 eval/out/
 eval/report.md
+megrez
+bin/megrez
