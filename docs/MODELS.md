@@ -57,3 +57,36 @@ core binary stays 15 MB with no CGO and no Python requirement; if the backend is
 absent, megrez falls back to rules and says so on stderr.
 
 An ONNX backend that removes the Python dependency is planned.
+
+## ONNX export: tried, blocked (2026-12-14)
+
+Goal was to drop the 1.2 GB Python/paddle environment and ship a ~30 MB
+self-contained binary. Measured result:
+
+| Step | Outcome |
+|---|---|
+| `paddle2onnx` on SLANet_plus (PIR format) | exports a 7.4 MB `.onnx`, but ONNX Runtime refuses to load it: `Loop` node shape inference, `declared=0 inferred=1` |
+| Same via `paddlex --paddle2onnx` (official path) | identical graph, identical error — not a usage mistake |
+| Patching the Loop body's input rank 0→1 | loads and runs (0.09 s), but the decoded tokens are garbage (`<tr> rowspan="20" rowspan="20"`) |
+| Old `.pdmodel` format (`ch_ppstructure_mobile_v2.0_SLANet_infer`) | fails differently: `Concat.27 axis must be in [-rank, rank-1]`, across opsets 13/16/19 |
+
+Root cause: SLANet's structure decoder is **autoregressive** (a `while` loop that
+emits one token per step). `paddle2onnx` lowers it to an ONNX `Loop`, and the
+shape inference of that loop is wrong. This is an exporter limitation, not a
+configuration problem.
+
+Also note PP-DocLayout-M was never reached — SLANet was the blocker.
+
+So the Python dependency cannot be removed this way today. Alternatives, in
+order of confidence:
+
+1. **Slim the Python instead** (~1 day, low risk): `python-build-standalone` +
+   `paddlepaddle` CPU wheel only, no paddlex extras. Expect ~350 MB instead of
+   1.2 GB. Still Python, still a separate process.
+2. **Swap the model** for a non-autoregressive table-structure model with a
+   working ONNX export (TableFormer class). Cost: re-verify TEDS on our corpus.
+3. **Hand-patch the ONNX graph** to remove/reshape the Loop. High risk, not
+   recommended.
+
+The core binary stays 16 MB and needs none of this; only the table model is
+affected.
