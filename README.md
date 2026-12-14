@@ -138,6 +138,43 @@ export MEGREZ_ENHANCE_MODEL=MiniCPM-OCR
 A backend that cannot be swapped without touching the router is not a layer, it
 is a dependency. See [docs/INTERFACE.md](docs/INTERFACE.md) §6.
 
+## Models: one runtime, your choice
+
+The core needs no model and no Python. When you want more than the rules can
+give, install a vision model and point megrez at it:
+
+```sh
+megrez models list                 # what is available, what is installed
+megrez models probe paddleocr-vl   # which mirror is fastest right now
+megrez models install minicpm-ocr  # ~1.7 GB, HuggingFace mirror or ModelScope
+```
+
+Both packs run on the same `llama-server` from llama.cpp, so there is exactly one
+runtime to ship:
+
+| Pack | Size | Why pick it |
+|---|---|---|
+| `minicpm-ocr` | 1.7 GB | 1.3B; tables, formulas, stamps, vertical CJK |
+| `paddleocr-vl` | 1.8 GB | 0.9B; document layout understanding, HTML tables |
+
+After installing, start it and point megrez at the endpoint:
+
+```sh
+llama-server -m ~/.megrez/models/minicpm-ocr/MiniCPM-OCR-1_0-Q8_0.gguf ... # printed by install
+export MEGREZ_ENHANCE_URL=http://127.0.0.1:18080/v1
+export MEGREZ_ENHANCE_MODEL=minicpm-ocr
+megrez extract a.pdf
+```
+
+### What about the Paddle table model?
+
+SLANet/PP-DocLayout give 0.3 s per table, four times more tables on a financial
+report, and merged cells. They also need 1.2 GB of Python for 31 MB of model, and
+they cannot run on llama.cpp (not an LLM architecture). They are therefore **off
+by default** and only used with `--tables-model auto` (needs `MEGREZ_PP_PYTHON`).
+The rule engine alone recovers 60 of an annual report's 252 tables; a vision
+model covers the rest without any Python.
+
 ## Models (optional)
 
 The model backend needs Python with `paddlex` and `pypdfium2`. See [docs/MODELS.md](docs/MODELS.md) for the download script, sizes, and licences. Without it, `--tables-model=off` (the default) uses the rule engine only.

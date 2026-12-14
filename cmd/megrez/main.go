@@ -22,6 +22,9 @@ func main() {
 	}
 	start := time.Now()
 	switch os.Args[1] {
+	case "models":
+		runModels(os.Args[2:])
+		return
 	case "extract":
 		fs := flag.NewFlagSet("extract", flag.ExitOnError)
 		md := fs.String("md", "", "write markdown to this path")
@@ -31,13 +34,12 @@ func main() {
 		lang := fs.String("lang", "zh-Hans,zh-Hant,en-US", "OCR languages")
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
-		// "fast" is the product default. Measured on a 4-page legal letter:
-		// rules-only 0.06s / 14 headings; "auto" (model on every page) 7.9s /
-		// 13 headings. The model costs 8 seconds and 750MB of RSS to produce one
-		// fewer heading — it is only worth it where the page actually looks
-		// tabular, which is exactly what "fast" escalates on.
-		// `auto` stays available for maximum quality on table-heavy work.
-		tablesModel := fs.String("tables-model", "fast", "off | fast | auto | slanet | slanet-always | pp")
+		// The table model is off by default: it is the only part of megrez that needs
+// Python (1.2 GB of framework for 31 MB of model), and the rule engine now
+		// recovers 60 of an annual report's 252 tables on its own. Table structure
+		// that rules miss goes to a vision model (L2), which needs no Python.
+		// Turn this on only when you have the environment and want its specificity.
+		tablesModel := fs.String("tables-model", "off", "off | fast | auto | slanet | slanet-always | pp")
 		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
 		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
 		pageAnchors := fs.Bool("page-anchors", false, "prefix every page with an <!-- page N --> comment")
@@ -60,18 +62,13 @@ func main() {
 		switch *budget {
 		case "":
 		case "fast":
-			// "fast" is not "off": it means "rules first, escalate only where
-			// they look wrong". Mapping it to off made the budget flag silently
-			// disable the very mechanism it names.
-			if !setExplicit["tables-model"] {
-				*tablesModel = "fast"
-			}
+			// Rules only, nothing escalated: the cheapest honest answer.
 			*enh = "off"
 		case "balanced":
-			if !setExplicit["tables-model"] {
-				*tablesModel = "auto"
-			}
+			// Rules + system OCR + alignment tables, escalating flagged regions to
+			// the vision backend when one is configured. No Python anywhere.
 		case "thorough":
+			// balanced, plus the Paddle table model when someone installed it.
 			if !setExplicit["tables-model"] {
 				*tablesModel = "auto"
 			}
