@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -248,7 +249,10 @@ func runExtract(path string, opt extractOpts) error {
 		}
 		script := os.Getenv("MEGREZ_SLANET_SCRIPT")
 		if script == "" {
-			script = "platform/paddle/pp_struct.py"
+			// The default used to be a bare relative path, which silently broke
+			// the moment a caller ran the binary from another directory (摇光 does
+			// exactly that). Resolve it next to the executable first.
+			script = findScript("platform/paddle/pp_struct.py")
 		}
 		_, _ = py, script
 	}
@@ -701,11 +705,22 @@ func getSlanetClient(mode string) *slanet.Client {
 	slanetOnce.Do(func() {
 		py := os.Getenv("MEGREZ_PP_PYTHON")
 		if py == "" {
+			// No Python, no model: stay on the rules rather than fail loudly on
+			// every page. The user never asked for a backend they do not have.
+			if _, err := exec.LookPath("python3"); err != nil {
+				return
+			}
 			py = "python3"
+		} else if _, err := os.Stat(py); err != nil {
+			fmt.Fprintf(os.Stderr, "megrez: table model disabled (%s not found)\n", py)
+			return
 		}
 		script := os.Getenv("MEGREZ_SLANET_SCRIPT")
 		if script == "" {
-			script = "platform/paddle/pp_struct.py"
+			// The default used to be a bare relative path, which silently broke
+			// the moment a caller ran the binary from another directory (摇光 does
+			// exactly that). Resolve it next to the executable first.
+			script = findScript("platform/paddle/pp_struct.py")
 		}
 		c, err := slanet.Start(py, script)
 		if err != nil {
@@ -761,4 +776,27 @@ func glyphsFromOCR(lines []ocr.Line) []content.Glyph {
 		})
 	}
 	return out
+}
+
+// findScript locates a bundled Python helper. A bare relative path only works
+// when the caller happens to stand in the repo root, which is not how a product
+// invokes a binary.
+func findScript(rel string) string {
+	if _, err := os.Stat(rel); err == nil {
+		return rel
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return rel
+	}
+	// bin/megrez → ../../platform/...
+	cand := filepath.Join(filepath.Dir(exe), "..", "..", rel)
+	if _, err := os.Stat(cand); err == nil {
+		return cand
+	}
+	cand = filepath.Join(filepath.Dir(exe), "..", rel)
+	if _, err := os.Stat(cand); err == nil {
+		return cand
+	}
+	return rel
 }

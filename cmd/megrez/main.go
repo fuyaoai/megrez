@@ -31,7 +31,9 @@ func main() {
 		lang := fs.String("lang", "zh-Hans,zh-Hant,en-US", "OCR languages")
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
-		tablesModel := fs.String("tables-model", "off", "off | auto | slanet | slanet-always | pp")
+		// "auto" is the product default: routing is the kernel's job, not the
+		// caller's. Rules first (9ms/page), the model only where it pays.
+		tablesModel := fs.String("tables-model", "auto", "off | auto | slanet | slanet-always | pp")
 		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
 		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
 		pageAnchors := fs.Bool("page-anchors", false, "prefix every page with an <!-- page N --> comment")
@@ -46,20 +48,32 @@ func main() {
 			usage()
 		}
 		// --budget is a preset over the escalation knobs: one flag a product can
-		// expose without explaining models and layers to the caller.
+		// expose without explaining models and layers to the caller. An explicitly
+		// passed --tables-model still wins: presets must not override a direct
+		// instruction.
+		setExplicit := map[string]bool{}
+		fs.Visit(func(f *flag.Flag) { setExplicit[f.Name] = true })
 		switch *budget {
 		case "":
 		case "fast":
-			*tablesModel, *enh = "off", "off"
+			// "fast" is not "off": it means "rules first, escalate only where
+			// they look wrong". Mapping it to off made the budget flag silently
+			// disable the very mechanism it names.
+			if !setExplicit["tables-model"] {
+				*tablesModel = "fast"
+			}
+			*enh = "off"
 		case "balanced":
-			if *tablesModel == "" {
+			if !setExplicit["tables-model"] {
 				*tablesModel = "auto"
 			}
 		case "thorough":
-			if *tablesModel == "" {
+			if !setExplicit["tables-model"] {
 				*tablesModel = "auto"
 			}
-			*enh = "force"
+			if !setExplicit["enhance"] {
+				*enh = "force"
+			}
 		default:
 			fmt.Fprintf(os.Stderr, "megrez: unknown --budget %q (fast|balanced|thorough)\n", *budget)
 			os.Exit(2)
