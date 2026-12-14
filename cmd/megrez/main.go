@@ -31,9 +31,13 @@ func main() {
 		lang := fs.String("lang", "zh-Hans,zh-Hant,en-US", "OCR languages")
 		scale := fs.Float64("scale", 3.0, "OCR render scale (pixels per point)")
 		verbose := fs.Bool("v", false, "verbose logging")
-		// "auto" is the product default: routing is the kernel's job, not the
-		// caller's. Rules first (9ms/page), the model only where it pays.
-		tablesModel := fs.String("tables-model", "auto", "off | auto | slanet | slanet-always | pp")
+		// "fast" is the product default. Measured on a 4-page legal letter:
+		// rules-only 0.06s / 14 headings; "auto" (model on every page) 7.9s /
+		// 13 headings. The model costs 8 seconds and 750MB of RSS to produce one
+		// fewer heading — it is only worth it where the page actually looks
+		// tabular, which is exactly what "fast" escalates on.
+		// `auto` stays available for maximum quality on table-heavy work.
+		tablesModel := fs.String("tables-model", "fast", "off | fast | auto | slanet | slanet-always | pp")
 		streamOrder := fs.Bool("stream-order", false, "trust content-stream order when it is self-consistent")
 		regionOrder := fs.Bool("region-order", false, "order blocks by the layout model's regions")
 		pageAnchors := fs.Bool("page-anchors", false, "prefix every page with an <!-- page N --> comment")
