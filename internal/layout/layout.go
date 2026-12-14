@@ -538,6 +538,8 @@ func BuildFromBoxes(boxes []Box, width, height float64) *Page {
 	}
 	blocks := xyCut(lines, 0)
 	sortBlocks(blocks)
-	return &Page{Width: width, Height: height, Blocks: blocks}
+	// Rows must be populated: borderless table detection works on unsplit
+	// visual lines, and an OCR page has nothing else to work from.
+	return &Page{Width: width, Height: height, Blocks: blocks, Rows: lines}
 }
 

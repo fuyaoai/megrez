@@ -21,7 +21,14 @@ func DetectAligned(lines []layout.Line) []layout.Table {
 		for j < len(lines) {
 			prev, cur := lines[j-1], lines[j]
 			gap := prev.Y - cur.Y
-			if gap > math.Max(prev.Size, cur.Size)*2.2 {
+			// Size is the line's type size; H is its box height. OCR lines carry
+			// H but not always Size, and a zero here would split every row into
+			// its own group.
+			size := math.Max(prev.Size, cur.Size)
+			if size <= 0 {
+				size = math.Max(prev.H, cur.H)
+			}
+			if gap > size*2.2 {
 				break
 			}
 			j++
@@ -50,7 +57,7 @@ func buildAligned(group []layout.Line) *layout.Table {
 		for _, f := range l.Frags {
 			hit := false
 			for i := range anchors {
-				if math.Abs(anchors[i].x-f.X) <= 6 {
+				if math.Abs(anchors[i].x-f.X) <= 14 {
 					anchors[i].count++
 					hit = true
 					break
@@ -90,7 +97,10 @@ func buildAligned(group []layout.Line) *layout.Table {
 	bottom := group[len(group)-1].Y - group[len(group)-1].H
 	t.Y = bottom
 	t.H = top - bottom
-	t.W = 0
+	// The last column's right edge comes from the table width, so it has to be
+	// computed before the cell loop. Leaving it 0 made every cell in the last
+	// column span zero width and swallow (or drop) its text.
+	t.W = cols[len(cols)-1] - cols[0]
 	for r, l := range group {
 		topR := l.Y + l.H
 		botR := l.Y - l.H
@@ -112,9 +122,6 @@ func buildAligned(group []layout.Line) *layout.Table {
 			txt := strings.TrimSpace(strings.Join(parts, " "))
 			t.Cells = append(t.Cells, layout.Cell{Row: r, Col: c, RowSpan: 1, ColSpan: 1, X: x, Y: botR, W: xEnd - x, H: topR - botR, Text: txt})
 		}
-	}
-	if len(cols) > 0 {
-		t.W = cols[len(cols)-1] - cols[0]
 	}
 	withText := 0
 	for _, c := range t.Cells {

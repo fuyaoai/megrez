@@ -158,6 +158,14 @@ func runExtract(path string, opt extractOpts) error {
 			}
 			lp = layout.Build(w.raw.Glyphs, tables, w.pdf.Width, w.pdf.Height)
 			glyphs = w.raw.Glyphs
+			// The stroke-based detector needs drawn rules; many real tables are
+			// borderless or drawn as filled bands. When its output looks empty,
+			// fall back to column alignment — no model involved.
+			if weakTables(lp) {
+				if alt := table.DetectAligned(lp.Rows); len(alt) > 0 {
+					lp.Tables = alt
+				}
+			}
 
 			if eng == "" {
 				eng = "pdf:text-layer"
@@ -183,6 +191,21 @@ func runExtract(path string, opt extractOpts) error {
 					boxes = append(boxes, layout.Box{X: l.X, Y: l.Y, W: l.W, H: l.H, Text: l.Text, Conf: l.Conf})
 				}
 				lp = layout.BuildFromBoxes(boxes, w.pdf.Width, w.pdf.Height)
+				// Alignment-based table recovery: an OCR'd page has no vector
+				// lines, so the stroke-based detector finds nothing. Borderless
+				// tables are still recognisable from column alignment.
+				// Regroup boxes that share a baseline first: OCR returns one box
+				// per cell, and column detection needs a row with several cells.
+				if rows := layout.GroupRowsByBaseline(lp.Rows, 4); len(rows) > 0 {
+					if opt.verbose {
+						n, m := layout.DebugRows(rows)
+						fmt.Fprintf(os.Stderr, "rows page %d: %d rows, %d multi-cell\n", ep.Number, n, m)
+					}
+					lp.Rows = rows
+					if tbls := table.DetectAligned(rows); len(tbls) > 0 {
+						lp.Tables = append(lp.Tables, tbls...)
+					}
+				}
 				// The table model needs glyph geometry to know which cell a word
 				// belongs to. A scanned page has no glyphs, only OCR lines — so we
 				// synthesize one per line. Without this every cell of a scanned
