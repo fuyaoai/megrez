@@ -38,6 +38,7 @@ func main() {
 		to := fs.String("to", "json", "stdout format when no output path is given: json | md")
 		budget := fs.String("budget", "", "fast | balanced | thorough: preset for how much escalation is allowed")
 		maxEnh := fs.Int("max-enhance", 16, "cap on L2 region re-reads per document (0 = disable L2)")
+		markUnc := fs.Bool("mark-uncertain", false, "wrap low-confidence text in ⟪?…?⟫ (for human reading; off keeps markdown clean for agents)")
 		enhScale := fs.Float64("enhance-scale", 2.0, "render scale for L2 regions (lower = faster, fewer vision tokens)")
 		outdir := fs.String("outdir", "", "batch mode: write <outdir>/<name>.md for every input")
 		_ = fs.Parse(reorderFlags(os.Args[2:]))
@@ -65,7 +66,7 @@ func main() {
 		}
 		opts := extractOpts{
 			mdPath: *md, jsonPath: *js, ocrMode: *ocrMode, enhMode: *enh,
-			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder, pageAnchors: *pageAnchors, to: *to, maxEnhance: *maxEnh, enhanceScale: *enhScale,
+			lang: *lang, scale: *scale, verbose: *verbose, tablesModel: *tablesModel, streamOrder: *streamOrder, regionOrder: *regionOrder, pageAnchors: *pageAnchors, to: *to, maxEnhance: *maxEnh, enhanceScale: *enhScale, markUncertain: *markUnc,
 		}
 		if len(fs.Args()) > 0 && isImage(fs.Args()[0]) && *outdir == "" {
 			pdf, cleanup, err := imageToPDF(fs.Args()[0])

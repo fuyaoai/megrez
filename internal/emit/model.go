@@ -2,7 +2,6 @@
 package emit
 
 import (
-	"fmt"
 	"math"
 	"sort"
 	"strings"
@@ -197,9 +196,11 @@ func FromLayout(p *layout.Page, pageNo int, engine string) ([]Block, []Table) {
 				txt = txt + "（" + py + "）"
 			}
 			conf := groupConfidence(grp, engine)
-			if conf < 0.45 {
-				txt = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", txt, conf)
-			}
+			// Uncertainty belongs in the evidence, not in the prose. An agent
+			// reading the markdown cannot act on "⟪?…?⟫(置信度 0.30)" — it just
+			// sees noise 4600 times. The confidence is already on the block, so
+			// the marker is only for a human reading with --mark-uncertain.
+			_ = conf
 			level := 0
 			switch {
 			case grp.Level > 0:

@@ -45,6 +45,7 @@ pipe stays clean.
 | `--lang` | `zh-Hans,zh-Hant,en-US` | OCR languages, comma separated |
 | `--scale` | `3.0` | OCR render scale (higher = slower, better on small print) |
 | `--page-anchors` | off | prefix pages with `<!-- page N -->` in markdown |
+| `--mark-uncertain` | off | wrap low-confidence text in `⟪?…?⟫` — for a human reading the markdown. Off by default: an agent cannot act on that token, and a scanned book produces thousands of them. The confidence is always in the JSON. |
 | `--enhance` | `auto` | let the L2 backend re-read flagged regions (see §6) |
 | `--max-enhance` | 64 | cap on L2 region re-reads per document; `0` disables L2 |
 | `--budget` | — | `fast` (rules only) · `balanced` (models where needed) · `thorough` (also the vision endpoint) |

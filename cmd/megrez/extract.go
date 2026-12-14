@@ -61,6 +61,7 @@ type extractOpts struct {
 	// maxEnhance caps how many regions may be sent to the L2 backend in one
 	// document. Without a cap a 600-page scan turns into 600 model calls that
 	// nobody asked for.
+	markUncertain bool // wrap low-confidence text in ⟪?…?⟫ for human reading
 	maxEnhance int
 	// enhanceScale is the render scale for L2 crops. Lower than the OCR scale
 	// on purpose: the cost is image tokens, and a region rarely needs 216 DPI.
@@ -453,6 +454,9 @@ func runExtract(path string, opt extractOpts) error {
 		Pages: pages,
 	}
 
+	if opt.markUncertain {
+		markUncertain(pages)
+	}
 	md := emit.MarkdownWithAnchors(pages, opt.pageAnchors)
 
 	// Output contract (see docs/INTERFACE.md): exactly one of the three sinks
@@ -718,4 +722,18 @@ func topFixable(findings []emit.Suspect) string {
 		return ""
 	}
 	return findings[0].Fixable
+}
+
+// markUncertain re-adds the inline marker for callers that render the markdown
+// to a person, who benefits from seeing which lines the machine is unsure about.
+// Agents do not: they see a token they cannot reason about, thousands of times.
+func markUncertain(pages []emit.Page) {
+	for pi := range pages {
+		for bi := range pages[pi].Blocks {
+			b := &pages[pi].Blocks[bi]
+			if b.Confidence > 0 && b.Confidence < 0.45 && b.Text != "" {
+				b.Text = fmt.Sprintf("⟪?%s?⟫(置信度 %.2f)", b.Text, b.Confidence)
+			}
+		}
+	}
 }
