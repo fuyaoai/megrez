@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"sync"
 	_ "image/jpeg"
 	_ "image/png"
 	"os"
@@ -13,6 +14,10 @@ import (
 	"github.com/fuyaoai/megrez/internal/enhance"
 	"github.com/fuyaoai/megrez/internal/ocr"
 )
+
+// l2Workers bounds how many regions are in flight at once. It should match the
+// llama-server `--parallel` value; extra requests just queue.
+const l2Workers = 4
 
 // applyEnhancements re-reads only the regions the audit flagged as fixable by
 // L2, then records whether the re-read actually helped.
@@ -24,7 +29,10 @@ import (
 func applyEnhancements(p *emit.Page, pdf string, backend enhance.Backend, scale float64, verbose bool, budget *int) int {
 	var targets []int
 	for i, s := range p.Suspect {
-		if s.Fixable == "L2" && !s.Unresolved {
+		// A model call costs seconds; spending them on a finding we are only
+		// 50% sure about is how a fast pipeline becomes a slow one. Below the
+		// threshold the finding stays in the evidence for a human to judge.
+		if s.Fixable == "L2" && !s.Unresolved && s.Severity >= 0.7 {
 			targets = append(targets, i)
 		}
 	}
@@ -63,8 +71,18 @@ func applyEnhancements(p *emit.Page, pdf string, backend enhance.Backend, scale 
 	// PDF points → pixels. RenderPage renders at `scale` × 72 dpi.
 	ptToPx := float64(bounds.Dx()) / p.Width
 
-	n := 0
-	for _, idx := range targets {
+	// Regions are independent, and the cost is dominated by how long the model
+	// generates. Running them concurrently is the only real speedup available
+	// without a faster machine — provided the server was started with
+	// `--parallel N`; otherwise the requests simply queue.
+	type result struct {
+		idx  int
+		text string
+	}
+	results := make([]result, len(targets))
+	sem := make(chan struct{}, l2Workers)
+	var wg sync.WaitGroup
+	for k, idx := range targets {
 		s := &p.Suspect[idx]
 		box := s.BBox
 		var crop image.Image
@@ -78,16 +96,33 @@ func applyEnhancements(p *emit.Page, pdf string, backend enhance.Backend, scale 
 		} else {
 			crop = img // no geometry to go on: the whole page is the region
 		}
-		text, err := backend.Recognize(context.Background(), crop, enhance.PromptFor(s.Kind))
-		text = strings.TrimSpace(stripFence(text))
-		if err != nil || text == "" {
-			s.Unresolved = true
-			if verbose {
-				fmt.Fprintf(os.Stderr, "enhance page %d %s: %v\n", p.Number, s.Kind, err)
+		wg.Add(1)
+		go func(k, idx int, crop image.Image, kind string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			text, err := backend.Recognize(context.Background(), crop, enhance.PromptFor(kind))
+			text = strings.TrimSpace(stripFence(text))
+			if err != nil || text == "" {
+				if verbose {
+					fmt.Fprintf(os.Stderr, "enhance page %d %s: %v\n", p.Number, kind, err)
+				}
+				results[k] = result{idx: idx}
+				return
 			}
+			results[k] = result{idx: idx, text: text}
+		}(k, idx, crop, s.Kind)
+	}
+	wg.Wait()
+
+	n := 0
+	for _, r := range results {
+		s := &p.Suspect[r.idx]
+		if r.text == "" {
+			s.Unresolved = true
 			continue
 		}
-		replaceRegion(p, s, text, backend.Name())
+		replaceRegion(p, s, r.text, backend.Name())
 		*budget--
 		s.Unresolved = false
 		s.Detail += " → re-read by " + backend.Name()

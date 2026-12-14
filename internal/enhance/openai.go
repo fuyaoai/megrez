@@ -71,6 +71,9 @@ func (o *openAIBackend) Recognize(ctx context.Context, img image.Image, hint str
 			}},
 		},
 		Temperature: 0,
+		// Cap the answer: an unbounded table can generate 1500 tokens at 44
+		// tokens/second, i.e. half a minute for one region.
+		MaxTokens: 1200,
 	})
 	if err != nil {
 		return "", err

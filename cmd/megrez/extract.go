@@ -62,6 +62,9 @@ type extractOpts struct {
 	// document. Without a cap a 600-page scan turns into 600 model calls that
 	// nobody asked for.
 	maxEnhance int
+	// enhanceScale is the render scale for L2 crops. Lower than the OCR scale
+	// on purpose: the cost is image tokens, and a region rarely needs 216 DPI.
+	enhanceScale float64
 	ocrMode  string // auto | off | force
 	enhMode  string // off | auto | force
 	lang     string
@@ -419,7 +422,7 @@ func runExtract(path string, opt extractOpts) error {
 		// the page-level enhancer below because it is both cheaper and less
 		// destructive: it never touches text that was already correct.
 		if l2 != nil && (opt.enhMode == "auto" || opt.enhMode == "force") {
-			if n := applyEnhancements(&ep, path, l2, opt.scale, opt.verbose, &l2Budget); n > 0 {
+			if n := applyEnhancements(&ep, path, l2, opt.enhanceScale, opt.verbose, &l2Budget); n > 0 {
 				engineTrace[l2.Name()]++
 			}
 		}
